@@ -1,0 +1,28 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      # Docker Hub responde 401 en los runners de GitHub: se usan los espejos públicos de AWS.
+      - name: Build Docker image
+        run: >
+          docker build
+          --build-arg NODE_IMAGE=public.ecr.aws/docker/library/node:22-alpine
+          --build-arg NGINX_IMAGE=public.ecr.aws/nginx/nginx-unprivileged:1.29-alpine
+          -t healthtools-portal:ci .
