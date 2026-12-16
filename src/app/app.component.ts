@@ -1,0 +1,131 @@
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { AuthService } from '@auth0/auth0-angular';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
+import { AuthenticatedProfileService, AuthenticatedUserProfile } from './authenticated-profile.service';
+import { ModuleCatalogItem, ModuleCatalogService } from './module-catalog.service';
+
+@Component({
+  imports: [],
+  selector: 'app-root',
+  styleUrl: './app.component.scss',
+  templateUrl: './app.component.html',
+})
+export class App implements OnInit {
+  private readonly catalog = inject(ModuleCatalogService);
+  private readonly sanitizer = inject(DomSanitizer);
+  private readonly auth = inject(AuthService);
+  private readonly profileService = inject(AuthenticatedProfileService);
+  private readonly destroyRef = inject(DestroyRef);
+
+  protected readonly modules = signal<ModuleCatalogItem[]>([]);
+  protected readonly selectedModule = signal<ModuleCatalogItem | null>(null);
+  protected readonly loading = signal(true);
+  protected readonly error = signal<string | null>(null);
+  protected readonly authenticated = signal(false);
+  protected readonly profile = signal<AuthenticatedUserProfile | null>(null);
+  protected readonly authError = signal<string | null>(null);
+  protected readonly profileLoading = signal(false);
+  protected readonly selectedModuleUrl = computed<SafeResourceUrl | null>(() => {
+    const path = this.selectedModule()?.uiPath;
+    if (!path) {
+      return null;
+    }
+
+    try {
+      const url = new URL(path, window.location.origin);
+      if (url.origin !== window.location.origin || !url.pathname.startsWith('/')) {
+        return null;
+      }
+
+      return this.sanitizer.bypassSecurityTrustResourceUrl(url.href);
+    } catch {
+      return null;
+    }
+  });
+
+  ngOnInit(): void {
+    this.loadModules();
+    this.auth.isAuthenticated$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((authenticated) => {
+        this.authenticated.set(authenticated);
+        this.authError.set(null);
+        if (authenticated) {
+          this.loadProfile();
+        } else {
+          this.profile.set(null);
+          this.profileLoading.set(false);
+        }
+      });
+  }
+
+  protected login(): void {
+    this.authError.set(null);
+    this.auth.loginWithRedirect().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      error: () => this.authError.set('No se pudo iniciar sesión. Inténtalo de nuevo.'),
+    });
+  }
+
+  protected logout(): void {
+    this.auth.logout({
+      logoutParams: { returnTo: `${window.location.origin}/` },
+    }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      error: () => this.authError.set('No se pudo cerrar la sesión. Inténtalo de nuevo.'),
+    });
+  }
+
+  private loadProfile(): void {
+    this.profileLoading.set(true);
+    this.profileService.getCurrentProfile()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (profile) => {
+          this.profile.set(profile);
+          this.profileLoading.set(false);
+        },
+        error: () => {
+          this.profile.set(null);
+          this.profileLoading.set(false);
+          this.authError.set('Se inició sesión, pero no se pudo validar el perfil con Health Tools.');
+        },
+      });
+  }
+
+  protected loadModules(): void {
+    this.loading.set(true);
+    this.error.set(null);
+    this.catalog.getModules().subscribe({
+      next: (modules) => {
+        this.modules.set(modules);
+        this.selectedModule.set(modules[0] ?? null);
+        this.loading.set(false);
+      },
+      error: () => {
+        this.error.set('No se pudo conectar con la plataforma. Inténtalo de nuevo.');
+        this.loading.set(false);
+      },
+    });
+  }
+
+  protected selectModule(module: ModuleCatalogItem): void {
+    this.selectedModule.set(module);
+  }
+
+  protected moduleIcon(moduleId: string): string {
+    switch (moduleId) {
+      case 'psychobiology':
+        return 'Ψ';
+      case 'biomagnetism':
+        return '⊕';
+      case 'music-therapy':
+        return '♫';
+      default:
+        return '▦';
+    }
+  }
+
+  protected scrollToModules(): void {
+    document.getElementById('modules')?.scrollIntoView({ behavior: 'smooth' });
+  }
+}

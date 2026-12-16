@@ -1,0 +1,21 @@
+import { HttpClient } from '@angular/common/http';
+import { inject, Injectable } from '@angular/core';
+import { Observable } from 'rxjs';
+
+export interface ModuleCatalogItem {
+  id: string;
+  name: string;
+  description: string;
+  category: string;
+  basePath: string;
+  uiPath: string;
+}
+
+@Injectable({ providedIn: 'root' })
+export class ModuleCatalogService {
+  private readonly http = inject(HttpClient);
+
+  getModules(): Observable<ModuleCatalogItem[]> {
+    return this.http.get<ModuleCatalogItem[]>('/api/modules');
+  }
+}
