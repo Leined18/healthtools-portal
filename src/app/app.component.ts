@@ -2,7 +2,10 @@ import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angula
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthService } from '@auth0/auth0-angular';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
-import { AuthenticatedProfileService, AuthenticatedUserProfile } from './authenticated-profile.service';
+import {
+  AuthenticatedProfileService,
+  AuthenticatedUserProfile,
+} from './authenticated-profile.service';
 import { ModuleCatalogItem, ModuleCatalogService } from './module-catalog.service';
 
 @Component({
@@ -62,22 +65,29 @@ export class App implements OnInit {
 
   protected login(): void {
     this.authError.set(null);
-    this.auth.loginWithRedirect().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      error: () => this.authError.set('No se pudo iniciar sesión. Inténtalo de nuevo.'),
-    });
+    this.auth
+      .loginWithRedirect()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        error: () => this.authError.set('No se pudo iniciar sesión. Inténtalo de nuevo.'),
+      });
   }
 
   protected logout(): void {
-    this.auth.logout({
-      logoutParams: { returnTo: `${window.location.origin}/` },
-    }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      error: () => this.authError.set('No se pudo cerrar la sesión. Inténtalo de nuevo.'),
-    });
+    this.auth
+      .logout({
+        logoutParams: { returnTo: `${window.location.origin}/` },
+      })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        error: () => this.authError.set('No se pudo cerrar la sesión. Inténtalo de nuevo.'),
+      });
   }
 
   private loadProfile(): void {
     this.profileLoading.set(true);
-    this.profileService.getCurrentProfile()
+    this.profileService
+      .getCurrentProfile()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (profile) => {
@@ -87,7 +97,9 @@ export class App implements OnInit {
         error: () => {
           this.profile.set(null);
           this.profileLoading.set(false);
-          this.authError.set('Se inició sesión, pero no se pudo validar el perfil con Health Tools.');
+          this.authError.set(
+            'Se inició sesión, pero no se pudo validar el perfil con Health Tools.',
+          );
         },
       });
   }

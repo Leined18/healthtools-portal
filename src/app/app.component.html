@@ -50,15 +50,23 @@
         @if (authenticated()) {
           <div class="account-summary d-grid text-end">
             <span class="fw-semibold text-truncate">
-              {{ profileLoading() ? 'Cargando cuenta...' : profile()?.name || profile()?.email || 'Sesión iniciada' }}
+              {{
+                profileLoading()
+                  ? 'Cargando cuenta...'
+                  : profile()?.name || profile()?.email || 'Sesión iniciada'
+              }}
             </span>
             @if (profile()?.roles?.length) {
               <span class="small text-muted">{{ profile()?.roles?.join(', ') }}</span>
             }
           </div>
-          <button class="btn btn-outline-success btn-sm" type="button" (click)="logout()">Cerrar sesión</button>
+          <button class="btn btn-outline-success btn-sm" type="button" (click)="logout()">
+            Cerrar sesión
+          </button>
         } @else {
-          <button class="btn btn-outline-success btn-sm" type="button" (click)="login()">Iniciar sesión</button>
+          <button class="btn btn-outline-success btn-sm" type="button" (click)="login()">
+            Iniciar sesión
+          </button>
         }
       </div>
     </header>
@@ -92,7 +100,9 @@
             <p>Accede a las herramientas instaladas en este espacio.</p>
           </div>
           @if (!loading() && !error()) {
-            <span class="module-count">{{ modules().length }} {{ modules().length === 1 ? 'módulo' : 'módulos' }}</span>
+            <span class="module-count"
+              >{{ modules().length }} {{ modules().length === 1 ? 'módulo' : 'módulos' }}</span
+            >
           }
         </div>
 
@@ -114,7 +124,9 @@
               <strong>No fue posible cargar los módulos</strong>
               <p class="mb-0">{{ error() }}</p>
             </div>
-            <button class="btn btn-outline-dark btn-sm" type="button" (click)="loadModules()">Reintentar</button>
+            <button class="btn btn-outline-dark btn-sm" type="button" (click)="loadModules()">
+              Reintentar
+            </button>
           </div>
         } @else if (modules().length === 0) {
           <div class="empty-state">
@@ -133,14 +145,20 @@
                 [attr.aria-pressed]="selectedModule()?.id === module.id"
               >
                 <span class="module-card-top">
-                  <span class="module-icon" [class.database-icon]="module.id === 'database'" aria-hidden="true">
+                  <span
+                    class="module-icon"
+                    [class.database-icon]="module.id === 'database'"
+                    aria-hidden="true"
+                  >
                     {{ moduleIcon(module.id) }}
                   </span>
                   <span class="module-category">{{ module.category }}</span>
                 </span>
                 <span class="module-card-title">{{ module.name }}</span>
                 <span class="module-card-description">{{ module.description }}</span>
-                <span class="module-card-action">Abrir módulo <span aria-hidden="true">↗</span></span>
+                <span class="module-card-action"
+                  >Abrir módulo <span aria-hidden="true">↗</span></span
+                >
               </button>
             }
           </div>
@@ -152,7 +170,12 @@
                   <span class="section-kicker">MÓDULO ACTIVO</span>
                   <h3>{{ selectedModule()?.name }}</h3>
                 </div>
-                <a class="open-module-link" [href]="selectedModule()?.uiPath" target="_blank" rel="noopener noreferrer">
+                <a
+                  class="open-module-link"
+                  [href]="selectedModule()?.uiPath"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
                   Abrir en una pestaña nueva <span aria-hidden="true">↗</span>
                 </a>
               </div>
@@ -175,7 +198,10 @@
 
       <footer class="page-footer">
         <span>Health Tools · Plataforma modular</span>
-        <span>Las herramientas digitales no sustituyen la orientación de profesionales de la salud.</span>
+        <span
+          >Las herramientas digitales no sustituyen la orientación de profesionales de la
+          salud.</span
+        >
       </footer>
     </main>
   </div>
