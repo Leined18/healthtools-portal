@@ -181,14 +181,16 @@
                   <span class="section-kicker">MÓDULO ACTIVO</span>
                   <h3>{{ selectedModule()?.name }}</h3>
                 </div>
-                <a
-                  class="open-module-link"
-                  [href]="selectedModule()?.uiPath"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Abrir en una pestaña nueva <span aria-hidden="true">↗</span>
-                </a>
+                @if (!native) {
+                  <a
+                    class="open-module-link"
+                    [href]="selectedModule()?.uiPath"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Abrir en una pestaña nueva <span aria-hidden="true">↗</span>
+                  </a>
+                }
               </div>
               @if (selectedModuleUrl(); as moduleUrl) {
                 <iframe

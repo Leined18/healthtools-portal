@@ -10,6 +10,8 @@ import {
 } from './authenticated-profile.service';
 import { EmbeddedAppBridge } from './embedded-app-bridge';
 import { ModuleCatalogItem, ModuleCatalogService } from './module-catalog.service';
+import { NativeAuth } from './shell/native-auth.service';
+import { isNativeShell, serverOrigin } from './shell/shell';
 
 @Component({
   imports: [],
@@ -23,6 +25,9 @@ export class App implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly profileService = inject(AuthenticatedProfileService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly nativeAuth = inject(NativeAuth);
+  private readonly server = serverOrigin();
+  protected readonly native = isNativeShell();
 
   protected readonly modules = signal<ModuleCatalogItem[]>([]);
   protected readonly selectedModule = signal<ModuleCatalogItem | null>(null);
@@ -43,8 +48,9 @@ export class App implements OnInit {
     }
 
     try {
-      const url = new URL(path, window.location.origin);
-      if (url.origin !== window.location.origin || !url.pathname.startsWith('/')) {
+      // Las apps viven detrás del gateway: nunca se abre en el iframe una URL de otro servidor.
+      const url = new URL(path, this.server);
+      if (url.origin !== this.server || !url.pathname.startsWith('/')) {
         return null;
       }
 
@@ -57,6 +63,9 @@ export class App implements OnInit {
   constructor() {
     // Las apps abiertas en el iframe usan la sesión del portal: sin login propio ni ventanas emergentes.
     inject(EmbeddedAppBridge).start(() => this.login());
+    this.nativeAuth.start(() =>
+      this.authError.set('No se pudo completar el inicio de sesión. Inténtalo de nuevo.'),
+    );
 
     const onOnline = () => {
       this.online.set(true);
@@ -104,8 +113,8 @@ export class App implements OnInit {
 
   protected login(): void {
     this.authError.set(null);
-    this.auth
-      .loginWithRedirect()
+    this.nativeAuth
+      .login()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         error: () => this.authError.set('No se pudo iniciar sesión. Inténtalo de nuevo.'),
@@ -113,10 +122,8 @@ export class App implements OnInit {
   }
 
   protected logout(): void {
-    this.auth
-      .logout({
-        logoutParams: { returnTo: `${window.location.origin}/` },
-      })
+    this.nativeAuth
+      .logout()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         error: () => this.authError.set('No se pudo cerrar la sesión. Inténtalo de nuevo.'),

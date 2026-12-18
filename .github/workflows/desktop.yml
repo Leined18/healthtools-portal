@@ -1,0 +1,71 @@
+name: Escritorio
+
+# App de escritorio (Tauri 2) con el portal empaquetado (ADR-004 del paraguas).
+# En cada PR: compila en Linux como comprobación rápida.
+# Al fusionar en main, al etiquetar vX.Y.Z o a mano: instaladores de Windows, macOS y Linux como artefactos.
+# La URL del servidor sale de la variable del repo HEALTHTOOLS_SERVER_URL (Settings → Secrets and variables →
+# Actions → Variables); sin ella, las apps apuntan a http://localhost:8080 (docker compose local).
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*.*.*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    name: Escritorio ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(github.event_name == 'pull_request' && '[{"name":"Linux","os":"ubuntu-24.04"}]' || '[{"name":"Linux","os":"ubuntu-24.04"},{"name":"Windows","os":"windows-latest"},{"name":"macOS","os":"macos-latest"}]') }}
+    # En los PR solo Linux; Windows y macOS cuando se fusiona.
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - name: Dependencias de sistema (WebKitGTK)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Rust estable
+        run: rustup toolchain install stable --profile minimal && rustup default stable
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            src-tauri/target
+          key: cargo-${{ runner.os }}-${{ hashFiles('src-tauri/Cargo.lock') }}
+          restore-keys: cargo-${{ runner.os }}-
+      - run: npm ci --no-audit --no-fund
+      - name: Compilar
+        env:
+          HEALTHTOOLS_SERVER_URL: ${{ vars.HEALTHTOOLS_SERVER_URL }}
+        run: npx tauri build ${{ github.event_name == 'pull_request' && '--bundles deb' || '' }}
+      - uses: actions/upload-artifact@v6
+        if: github.event_name != 'pull_request'
+        with:
+          name: health-tools-${{ matrix.name }}
+          path: |
+            src-tauri/target/release/bundle/**/*.deb
+            src-tauri/target/release/bundle/**/*.rpm
+            src-tauri/target/release/bundle/**/*.AppImage
+            src-tauri/target/release/bundle/**/*.msi
+            src-tauri/target/release/bundle/**/*-setup.exe
+            src-tauri/target/release/bundle/**/*.dmg
+          if-no-files-found: error
+          retention-days: 14
