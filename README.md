@@ -33,6 +33,14 @@ El dominio, el Client ID público y la audience de Auth0 están en `src/app/auth
 de Auth0 en Angular. La aplicación SPA de Auth0 debe permitir `http://localhost:4200/` y `http://localhost:8080/`
 como callback y logout URL, y `http://localhost:4200` y `http://localhost:8080` como orígenes web.
 
+## Instalar como aplicación (PWA)
+
+El portal se puede instalar desde Chrome, Edge o Android ("Instalar Health Tools") y desde Safari en iPhone
+("Añadir a pantalla de inicio"). El service worker (`ngsw-config.json`) solo guarda la interfaz: HTML, CSS, JS e
+iconos. **Nunca guarda respuestas de la API** ni datos de pacientes, y no intercepta `/apps/**`, `/api/**` ni
+`/user-api/**`. Sin conexión se abre la interfaz con un aviso. Cuando hay una versión nueva, se ofrece
+"Actualizar" en vez de recargar por sorpresa. Solo se activa en la build de producción (`npm run build`).
+
 ## Compilar
 
 ```powershell

@@ -72,7 +72,18 @@
     </header>
 
     <main class="page-content">
-      @if (authError()) {
+      @if (updateReady()) {
+        <div class="update-banner" role="status">
+          <span>Hay una versión nueva de Health Tools.</span>
+          <button class="update-button" type="button" (click)="reload()">Actualizar</button>
+        </div>
+      }
+      @if (!online()) {
+        <div class="offline-banner" role="status">
+          <strong>Sin conexión a internet.</strong>
+          Health Tools necesita conexión: los datos no se guardan en este dispositivo.
+        </div>
+      } @else if (authError()) {
         <div class="alert alert-warning" role="alert">{{ authError() }}</div>
       }
 
