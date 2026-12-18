@@ -7,6 +7,15 @@ updates:
     schedule: { interval: weekly, day: monday }
     groups:
       angular: { patterns: ['@angular/*', '@angular-devkit/*'] }
+      tauri: { patterns: ['@tauri-apps/*'] }
+      menores: { update-types: [minor, patch] }
+
+  # App de escritorio (Tauri): crates de Rust.
+  - package-ecosystem: cargo
+    directory: /src-tauri
+    schedule: { interval: weekly, day: monday }
+    groups:
+      tauri: { patterns: ['tauri*'] }
       menores: { update-types: [minor, patch] }
 
   - package-ecosystem: docker

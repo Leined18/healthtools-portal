@@ -3,6 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { AuthService } from '@auth0/auth0-angular';
 import { Observable, switchMap } from 'rxjs';
 import { AUTH0_CONFIG } from './auth.config';
+import { serverUrl } from './shell/shell';
 
 export interface AuthenticatedUserProfile {
   subject: string;
@@ -19,11 +20,14 @@ export class AuthenticatedProfileService {
   getCurrentProfile(): Observable<AuthenticatedUserProfile> {
     return this.auth.getAccessTokenSilently().pipe(
       switchMap((accessToken) =>
-        this.http.get<AuthenticatedUserProfile>(`${AUTH0_CONFIG.userApiBaseUrl}/users/me`, {
-          headers: new HttpHeaders({
-            Authorization: `Bearer ${accessToken}`,
-          }),
-        }),
+        this.http.get<AuthenticatedUserProfile>(
+          serverUrl(`${AUTH0_CONFIG.userApiBaseUrl}/users/me`),
+          {
+            headers: new HttpHeaders({
+              Authorization: `Bearer ${accessToken}`,
+            }),
+          },
+        ),
       ),
     );
   }

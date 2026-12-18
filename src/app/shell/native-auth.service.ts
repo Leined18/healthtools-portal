@@ -1,0 +1,63 @@
+import { Injectable, inject } from '@angular/core';
+import { AuthService } from '@auth0/auth0-angular';
+import { from, Observable, switchMap } from 'rxjs';
+import { isAuthCallback, NativeLink, nativeLink } from './native-link';
+import { detectShell } from './shell';
+
+/**
+ * Login y logout iguales en todos los clientes. En la web, redirección de Auth0 en la misma pestaña. En las
+ * apps instaladas, el navegador del sistema y vuelta por enlace profundo (RFC 8252): la contraseña nunca se
+ * escribe dentro de la app.
+ */
+@Injectable({ providedIn: 'root' })
+export class NativeAuth {
+  private readonly auth = inject(AuthService);
+  private readonly shell = detectShell();
+  private link: Promise<NativeLink> | null = null;
+
+  /** En las apps instaladas, escucha la vuelta del login. Llamar una vez al arrancar. */
+  start(onError: () => void): void {
+    if (this.shell === 'web') {
+      return;
+    }
+    const link = nativeLink(this.shell);
+    this.link = link;
+    link
+      .then((l) =>
+        l.onDeepLink((url) => {
+          if (isAuthCallback(url, l.callbackUrl)) {
+            this.auth.handleRedirectCallback(url).subscribe({
+              next: () => void l.closeExternal(),
+              error: onError,
+            });
+          } else if (url.startsWith(l.callbackUrl)) {
+            void l.closeExternal(); // vuelta del logout
+          }
+        }),
+      )
+      .catch(onError);
+  }
+
+  login(): Observable<void> {
+    if (!this.link) {
+      return this.auth.loginWithRedirect();
+    }
+    return from(this.link).pipe(
+      switchMap((l) => this.auth.loginWithRedirect({ openUrl: (url) => l.openExternal(url) })),
+    );
+  }
+
+  logout(): Observable<void> {
+    if (!this.link) {
+      return this.auth.logout({ logoutParams: { returnTo: `${window.location.origin}/` } });
+    }
+    return from(this.link).pipe(
+      switchMap((l) =>
+        this.auth.logout({
+          logoutParams: { returnTo: l.callbackUrl },
+          openUrl: (url) => l.openExternal(url),
+        }),
+      ),
+    );
+  }
+}

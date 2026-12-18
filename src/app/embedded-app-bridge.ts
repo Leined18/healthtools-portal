@@ -1,6 +1,7 @@
 import { DestroyRef, inject, Injectable } from '@angular/core';
 import { AuthService } from '@auth0/auth0-angular';
 import { catchError, combineLatest, filter, map, of, switchMap, take } from 'rxjs';
+import { serverOrigin } from './shell/shell';
 
 /**
  * Entrega la sesión del portal a las apps abiertas en su iframe (contrato de app enchufable, ADR-004).
@@ -44,8 +45,8 @@ export class EmbeddedAppBridge {
 
   private handle(event: MessageEvent, onLogin: () => void): void {
     const frames = Array.from(document.querySelectorAll('iframe'), (f) => f.contentWindow);
-    // Las apps viven detrás del mismo gateway que el portal.
-    if (!isTrustedAppRequest(event, frames, [window.location.origin])) {
+    // Las apps viven detrás del gateway: en la web es el mismo origen; en las apps instaladas, el servidor.
+    if (!isTrustedAppRequest(event, frames, [serverOrigin()])) {
       return;
     }
     const type = messageType(event);

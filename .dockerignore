@@ -3,3 +3,5 @@ dist/
 .angular/
 .git/
 *.log
+src-tauri/
+scripts/

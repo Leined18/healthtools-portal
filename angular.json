@@ -68,11 +68,11 @@
                 "input": "public"
               }
             ],
-            "styles": [
-              "node_modules/@healthtools/design-system/css/tokens.css",
-              "src/styles.scss"
-            ],
-            "serviceWorker": "ngsw-config.json"
+            "styles": ["node_modules/@healthtools/design-system/css/tokens.css", "src/styles.scss"],
+            "serviceWorker": "ngsw-config.json",
+            "define": {
+              "HEALTHTOOLS_SERVER_URL": "''"
+            }
           },
           "configurations": {
             "production": {
@@ -97,6 +97,9 @@
                 },
                 "fonts": true
               }
+            },
+            "native": {
+              "serviceWorker": false
             },
             "development": {
               "optimization": false,

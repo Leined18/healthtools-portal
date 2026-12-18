@@ -41,6 +41,32 @@ iconos. **Nunca guarda respuestas de la API** ni datos de pacientes, y no interc
 `/user-api/**`. Sin conexión se abre la interfaz con un aviso. Cuando hay una versión nueva, se ofrece
 "Actualizar" en vez de recargar por sorpresa. Solo se activa en la build de producción (`npm run build`).
 
+## App de escritorio (Tauri 2)
+
+El mismo portal, empaquetado en una ventana para Windows, macOS y Linux (`src-tauri/`). Las apps
+(biomagnetismo y las que vengan) se siguen cargando desde el servidor, así que una app nueva aparece sin
+publicar otra versión del escritorio. Diseño en el ADR-004 del repo paraguas.
+
+- **Servidor:** se fija al compilar con `HEALTHTOOLS_SERVER_URL` (https obligatorio salvo `localhost`). Sin
+  ella, apunta a `http://localhost:8080`, el gateway del `docker compose` local.
+- **Login:** se abre en el navegador del sistema y vuelve a la app por el esquema
+  `io.github.leined18.healthtools://callback`, con la aplicación *Native* de Auth0 (`nativeClientId` en
+  `src/app/auth.config.ts`). La sesión se mantiene con refresh tokens rotatorios.
+- **Permisos mínimos** (`src-tauri/capabilities/default.json`): recibir enlaces profundos y abrir URLs de
+  Auth0 en el navegador. Nada de acceso a ficheros ni a la shell.
+- **Sin datos en el equipo:** la app no guarda respuestas de la API; solo la sesión de Auth0.
+
+```bash
+# Requisitos: Rust estable y, en Linux, libwebkit2gtk-4.1-dev (ver https://v2.tauri.app/start/prerequisites/)
+npm run tauri dev                                  # ventana de desarrollo contra ng serve
+HEALTHTOOLS_SERVER_URL=https://salud.example npx tauri build   # instaladores en src-tauri/target/release/bundle
+```
+
+La CI (`.github/workflows/desktop.yml`) compila Linux en cada PR y genera los instaladores de los tres
+sistemas al fusionar en `main`, como artefactos descargables desde la pestaña Actions. Los instaladores no
+van firmados: Windows (SmartScreen) y macOS (Gatekeeper) avisarán al abrirlos hasta que se compre un
+certificado de firma.
+
 ## Compilar
 
 ```powershell
