@@ -31,6 +31,7 @@
     "@healthtools/design-system": "https://codeload.github.com/Leined18/healthtools-design-system/tar.gz/e9e4165b465e6f21598870f680945e3a451806eb",
     "@tauri-apps/api": "^2.13.0",
     "@tauri-apps/plugin-deep-link": "^2.6.3",
+    "@tauri-apps/plugin-http": "^2.10.0",
     "@tauri-apps/plugin-opener": "^2.7.3",
     "bootstrap": "^5.3.9",
     "rxjs": "~7.8.0",

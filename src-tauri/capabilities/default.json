@@ -1,13 +1,17 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Permisos mínimos de la ventana principal: enlaces profundos y abrir el login de Auth0 en el navegador",
+  "description": "Permisos mínimos de la ventana principal: enlaces profundos, abrir el login de Auth0 en el navegador y hablar con Auth0 desde Rust",
   "windows": ["main"],
   "permissions": [
     "core:default",
     "deep-link:default",
     {
       "identifier": "opener:allow-open-url",
+      "allow": [{ "url": "https://leined-dev.eu.auth0.com/*" }]
+    },
+    {
+      "identifier": "http:default",
       "allow": [{ "url": "https://leined-dev.eu.auth0.com/*" }]
     }
   ]
