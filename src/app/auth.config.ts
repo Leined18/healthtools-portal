@@ -8,7 +8,7 @@ export const AUTH0_CONFIG = {
   /** Aplicación "Single Page Application": web y PWA. */
   clientId: 'hCrgTMA2DzGMovJc3pBiTbPDci6GkSKQ',
   /** Aplicación "Native": apps instaladas de escritorio y móvil (navegador del sistema + PKCE). */
-  nativeClientId: 'PENDIENTE_CLIENT_ID_NATIVE',
+  nativeClientId: 'VXmBDem3LVnCOmV3tn5VGpixPOot3CW7',
   audience: 'https://health-tools-api',
   userApiBaseUrl: '/user-api',
 } as const;
