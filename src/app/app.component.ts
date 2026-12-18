@@ -2,6 +2,8 @@ import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angula
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthService } from '@auth0/auth0-angular';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
+import { SwUpdate } from '@angular/service-worker';
+import { filter } from 'rxjs';
 import {
   AuthenticatedProfileService,
   AuthenticatedUserProfile,
@@ -30,6 +32,10 @@ export class App implements OnInit {
   protected readonly profile = signal<AuthenticatedUserProfile | null>(null);
   protected readonly authError = signal<string | null>(null);
   protected readonly profileLoading = signal(false);
+  /** Hay una versión nueva del portal descargada: se ofrece recargar en vez de hacerlo por sorpresa. */
+  protected readonly updateReady = signal(false);
+  /** Sin conexión, la PWA abre la interfaz, pero los datos siguen solo en el servidor. */
+  protected readonly online = signal(navigator.onLine);
   protected readonly selectedModuleUrl = computed<SafeResourceUrl | null>(() => {
     const path = this.selectedModule()?.uiPath;
     if (!path) {
@@ -51,6 +57,33 @@ export class App implements OnInit {
   constructor() {
     // Las apps abiertas en el iframe usan la sesión del portal: sin login propio ni ventanas emergentes.
     inject(EmbeddedAppBridge).start(() => this.login());
+
+    const onOnline = () => {
+      this.online.set(true);
+      this.loadModules();
+    };
+    const onOffline = () => this.online.set(false);
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    inject(DestroyRef).onDestroy(() => {
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+    });
+
+    const updates = inject(SwUpdate);
+    if (updates.isEnabled) {
+      updates.versionUpdates
+        .pipe(
+          filter((event) => event.type === 'VERSION_READY'),
+          takeUntilDestroyed(),
+        )
+        .subscribe(() => this.updateReady.set(true));
+      updates.unrecoverable.pipe(takeUntilDestroyed()).subscribe(() => this.reload());
+    }
+  }
+
+  protected reload(): void {
+    document.location.reload();
   }
 
   ngOnInit(): void {
