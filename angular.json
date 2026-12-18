@@ -69,6 +69,7 @@
               }
             ],
             "styles": [
+              "node_modules/@healthtools/design-system/css/tokens.css",
               "src/styles.scss"
             ]
           },
