@@ -1,0 +1,4 @@
+# Scripts que se ejecutan en Linux (CI, Docker, WSL): siempre con LF, también en clones de Windows.
+/android/gradlew text eol=lf
+*.sh text eol=lf
+*.bat text eol=crlf
