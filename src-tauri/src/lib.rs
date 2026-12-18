@@ -4,6 +4,8 @@
 //!   el enlace se entrega a esa ventana en vez de abrir otra.
 //! - `deep-link`: recibe `io.github.leined18.healthtools://callback?...` al volver del login de Auth0.
 //! - `opener`: abre el login en el navegador del sistema (solo Auth0, ver capabilities/default.json).
+//! - `http`: canjea el código y renueva tokens con Auth0 desde Rust, sin CORS ni cabecera Origin, como una app
+//!   nativa (solo Auth0, ver capabilities/default.json y src/app/shell/auth0-fetch.ts).
 
 use tauri::Manager;
 
@@ -24,6 +26,7 @@ pub fn run() {
     builder
         .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_http::init())
         .setup(|_app| {
             // En desarrollo (Windows y Linux) el esquema no está instalado: se intenta registrar al arrancar.
             // Si falla (p. ej. Linux sin xdg-utils), la app arranca igual; solo el login no podría volver.
