@@ -6,7 +6,7 @@
     "start": "ng serve",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
-    "test": "ng test",
+    "test": "ng test --watch=false",
     "format": "prettier --write \"src/**/*.{ts,html,scss,css}\"",
     "format:check": "prettier --check \"src/**/*.{ts,html,scss,css}\""
   },
@@ -20,6 +20,7 @@
     "@angular/platform-browser": "^22.3.0",
     "@angular/router": "^22.3.0",
     "@auth0/auth0-angular": "^2.17.0",
+    "@healthtools/design-system": "https://codeload.github.com/Leined18/healthtools-design-system/tar.gz/e9e4165b465e6f21598870f680945e3a451806eb",
     "bootstrap": "^5.3.9",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"
@@ -28,7 +29,9 @@
     "@angular/build": "^22.3.1",
     "@angular/cli": "^22.3.1",
     "@angular/compiler-cli": "^22.3.0",
+    "jsdom": "^27.4.0",
     "prettier": "^3.8.1",
-    "typescript": "~6.0.2"
+    "typescript": "~6.0.2",
+    "vitest": "^4.1.12"
   }
 }

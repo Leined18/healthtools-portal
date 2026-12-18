@@ -25,7 +25,7 @@ env:
 
 jobs:
   web:
-    name: Formato, build y dependencias
+    name: Formato, pruebas, build y dependencias
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -36,6 +36,7 @@ jobs:
           cache: npm
       - run: npm ci --no-audit --no-fund
       - run: npm run format:check
+      - run: npm test
       - run: npm run build
       - name: Dependencias con vulnerabilidades altas o críticas
         run: npm audit --omit=dev --audit-level=high

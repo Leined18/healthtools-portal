@@ -29,7 +29,7 @@
   height: 38px;
   place-items: center;
   border-radius: 12px;
-  background: #147d73;
+  background: var(--ht-color-primary);
   color: #fff;
   font-size: 23px;
   font-weight: 700;
@@ -46,7 +46,7 @@
   }
 
   strong span {
-    color: #178c80;
+    color: var(--ht-color-selection);
   }
 
   small {
@@ -104,7 +104,7 @@
 
   &.active {
     background: #eaf5f3;
-    color: #147d73;
+    color: var(--ht-color-primary);
     font-weight: 650;
   }
 }

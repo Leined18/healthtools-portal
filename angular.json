@@ -69,6 +69,7 @@
               }
             ],
             "styles": [
+              "node_modules/@healthtools/design-system/css/tokens.css",
               "src/styles.scss"
             ]
           },
@@ -118,6 +119,13 @@
             }
           },
           "defaultConfiguration": "development"
+        },
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "tsConfig": "tsconfig.spec.json",
+            "runner": "vitest"
+          }
         }
       }
     }

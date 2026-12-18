@@ -6,6 +6,7 @@ import {
   AuthenticatedProfileService,
   AuthenticatedUserProfile,
 } from './authenticated-profile.service';
+import { EmbeddedAppBridge } from './embedded-app-bridge';
 import { ModuleCatalogItem, ModuleCatalogService } from './module-catalog.service';
 
 @Component({
@@ -46,6 +47,11 @@ export class App implements OnInit {
       return null;
     }
   });
+
+  constructor() {
+    // Las apps abiertas en el iframe usan la sesión del portal: sin login propio ni ventanas emergentes.
+    inject(EmbeddedAppBridge).start(() => this.login());
+  }
 
   ngOnInit(): void {
     this.loadModules();
