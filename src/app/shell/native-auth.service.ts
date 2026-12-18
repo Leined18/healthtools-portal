@@ -14,6 +14,8 @@ export class NativeAuth {
   private readonly auth = inject(AuthService);
   private readonly shell = detectShell();
   private link: Promise<NativeLink> | null = null;
+  /** El mismo enlace puede llegar dos veces (arranque y evento); un código solo se canjea una vez. */
+  private readonly handled = new Set<string>();
 
   /** En las apps instaladas, escucha la vuelta del login. Llamar una vez al arrancar. */
   start(onError: () => void): void {
@@ -25,6 +27,10 @@ export class NativeAuth {
     link
       .then((l) =>
         l.onDeepLink((url) => {
+          if (this.handled.has(url)) {
+            return;
+          }
+          this.handled.add(url);
           if (isAuthCallback(url, l.callbackUrl)) {
             this.auth.handleRedirectCallback(url).subscribe({
               next: () => void l.closeExternal(),
