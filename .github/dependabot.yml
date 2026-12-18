@@ -1,0 +1,20 @@
+# Actualizaciones de dependencias: un PR semanal por ecosistema, con los cambios menores agrupados.
+# Las alertas de seguridad llegan aparte, en cuanto se publican (Settings > Code security).
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: weekly, day: monday }
+    groups:
+      angular: { patterns: ['@angular/*', '@angular-devkit/*'] }
+      menores: { update-types: [minor, patch] }
+
+  - package-ecosystem: docker
+    directory: /
+    schedule: { interval: weekly, day: monday }
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly, day: monday }
+    groups:
+      acciones: { patterns: ['*'] }

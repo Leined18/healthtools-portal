@@ -10,6 +10,11 @@ COPY . .
 RUN npm run build
 
 FROM ${NGINX_IMAGE}
+# Parches de seguridad de Alpine publicados después de la imagen base (los detecta Grype en la CI).
+# La imagen corre como el usuario nginx (101); solo este paso necesita root.
+USER root
+RUN apk upgrade --no-cache
+USER 101
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /src/dist /usr/share/nginx/html
 EXPOSE 8080

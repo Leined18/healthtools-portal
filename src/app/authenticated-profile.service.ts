@@ -19,14 +19,11 @@ export class AuthenticatedProfileService {
   getCurrentProfile(): Observable<AuthenticatedUserProfile> {
     return this.auth.getAccessTokenSilently().pipe(
       switchMap((accessToken) =>
-        this.http.get<AuthenticatedUserProfile>(
-          `${AUTH0_CONFIG.userApiBaseUrl}/users/me`,
-          {
-            headers: new HttpHeaders({
-              Authorization: `Bearer ${accessToken}`,
-            }),
-          },
-        ),
+        this.http.get<AuthenticatedUserProfile>(`${AUTH0_CONFIG.userApiBaseUrl}/users/me`, {
+          headers: new HttpHeaders({
+            Authorization: `Bearer ${accessToken}`,
+          }),
+        }),
       ),
     );
   }

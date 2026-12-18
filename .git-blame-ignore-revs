@@ -1,0 +1,6 @@
+# Commits de solo formato. git blame los salta con:
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs
+# GitHub los salta solo.
+
+# style: aplicar formato automático (Prettier)
+c385183af9a740ee5089af58e179dcf07a79f3a9

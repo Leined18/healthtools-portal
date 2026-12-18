@@ -42,6 +42,13 @@ npm run build
 
 Los recursos quedan en `dist/`.
 
+## Formato
+
+```bash
+npm run format          # aplica Prettier
+npm run format:check    # lo que comprueba la CI
+```
+
 ## Docker
 
 ```bash
@@ -51,3 +58,16 @@ docker run -p 8080:8080 healthtools-portal
 
 La imagen sirve la SPA con nginx sin root en el puerto 8080. Las rutas desconocidas devuelven `index.html`
 para que funcione el enrutado de Angular.
+
+## Operación
+
+- Salud: `GET /healthz` responde `ok` (lo usa el `HEALTHCHECK` de la imagen).
+- Logs de acceso: una línea JSON por petición en la salida estándar, con método, ruta, estado, duración y la
+  cabecera `traceparent` del gateway para cruzarla con su traza. No se guarda la IP, el navegador ni la query.
+
+## Publicación
+
+La CI publica la imagen en `ghcr.io/leined18/healthtools-portal` al fusionar en `main` (etiquetas
+`sha-<commit>` y `main`) y al crear una etiqueta `v1.2.3`. Antes la analiza con Grype y falla si hay
+vulnerabilidades críticas con arreglo. La firma con cosign es opcional y funciona igual que en
+[healthtools-gateway](https://github.com/Leined18/healthtools-gateway#publicación).
