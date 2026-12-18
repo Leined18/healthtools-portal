@@ -5,3 +5,5 @@ dist/
 *.log
 src-tauri/
 scripts/
+android/
+capacitor.config.ts

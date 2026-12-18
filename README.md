@@ -67,6 +67,30 @@ sistemas al fusionar en `main`, como artefactos descargables desde la pestaña A
 van firmados: Windows (SmartScreen) y macOS (Gatekeeper) avisarán al abrirlos hasta que se compre un
 certificado de firma.
 
+## App móvil (Capacitor 8, Android)
+
+El mismo portal empaquetado para Android (`android/`, `capacitor.config.ts`), con el mismo login que el
+escritorio: Custom Tabs del sistema y vuelta por
+`io.github.leined18.healthtools://leined-dev.eu.auth0.com/capacitor/io.github.leined18.healthtools/callback`.
+
+- **Sin copias de seguridad** de la app (`allowBackup=false` y `data_extraction_rules.xml`): la sesión no sale
+  del teléfono.
+- **Sin tráfico http** en la build de publicación. La de depuración solo permite `localhost` y `10.0.2.2`, para
+  probar contra el servidor local.
+- **iOS** queda para cuando haya un Mac con Xcode y cuenta de Apple Developer (`npx cap add ios`). Mientras,
+  en iPhone se usa la PWA ("Añadir a pantalla de inicio").
+
+```bash
+# Requisitos: Android Studio (SDK 36) y JDK 21
+npm run build:native && npx cap sync android
+npx cap open android                         # abrir en Android Studio y ejecutar en el móvil o el emulador
+adb reverse tcp:8080 tcp:8080                # el móvil llega al docker compose local en http://localhost:8080
+```
+
+La CI (`.github/workflows/android.yml`) compila el APK de depuración en cada PR y, al fusionar en `main`, lo
+deja como artefacto en la pestaña Actions para instalarlo en un móvil (hay que permitir "instalar apps de
+origen desconocido"). Publicar en Google Play requiere una cuenta de desarrollador y una clave de firma propia.
+
 ## Compilar
 
 ```powershell

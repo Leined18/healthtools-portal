@@ -8,6 +8,7 @@ updates:
     groups:
       angular: { patterns: ['@angular/*', '@angular-devkit/*'] }
       tauri: { patterns: ['@tauri-apps/*'] }
+      capacitor: { patterns: ['@capacitor/*'] }
       menores: { update-types: [minor, patch] }
 
   # App de escritorio (Tauri): crates de Rust.
@@ -16,6 +17,13 @@ updates:
     schedule: { interval: weekly, day: monday }
     groups:
       tauri: { patterns: ['tauri*'] }
+      menores: { update-types: [minor, patch] }
+
+  # App móvil (Capacitor): dependencias de Gradle de Android.
+  - package-ecosystem: gradle
+    directory: /android
+    schedule: { interval: weekly, day: monday }
+    groups:
       menores: { update-types: [minor, patch] }
 
   - package-ecosystem: docker
