@@ -1,0 +1,54 @@
+name: Android
+
+# App móvil (Capacitor) con el portal empaquetado (ADR-004 del paraguas).
+# En cada PR: compila el APK de depuración. Al fusionar en main, al etiquetar vX.Y.Z o a mano: además lo
+# guarda como artefacto descargable (14 días) para instalarlo en un móvil Android.
+# La URL del servidor sale de la variable del repo HEALTHTOOLS_SERVER_URL; sin ella, http://localhost:8080
+# (servidor local con `adb reverse tcp:8080 tcp:8080`).
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*.*.*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  apk:
+    name: APK de Android
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+      - run: npm ci --no-audit --no-fund
+      - name: Interfaz para la app instalada
+        env:
+          HEALTHTOOLS_SERVER_URL: ${{ vars.HEALTHTOOLS_SERVER_URL }}
+        run: npm run build:native
+      - run: npx cap sync android
+      - name: Compilar APK
+        working-directory: android
+        run: ./gradlew --no-daemon assembleDebug
+      - uses: actions/upload-artifact@v6
+        if: github.event_name != 'pull_request'
+        with:
+          name: health-tools-android
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14

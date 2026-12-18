@@ -31,11 +31,12 @@ export function isAuthCallback(url: string, callbackUrl: string): boolean {
   return params.has('state') && (params.has('code') || params.has('error'));
 }
 
-/** Solo Tauri por ahora; Capacitor llega en el paso 5.5. */
 export async function nativeLink(shell: Exclude<Shell, 'web'>): Promise<NativeLink> {
-  if (shell !== 'tauri') {
-    throw new Error(`Login nativo no disponible todavía en ${shell}`);
-  }
+  return shell === 'tauri' ? tauriLink() : capacitorLink();
+}
+
+/** Escritorio: navegador por defecto del sistema y esquema registrado por el instalador. */
+async function tauriLink(): Promise<NativeLink> {
   const [{ openUrl }, deepLink] = await Promise.all([
     import('@tauri-apps/plugin-opener'),
     import('@tauri-apps/plugin-deep-link'),
@@ -50,5 +51,21 @@ export async function nativeLink(shell: Exclude<Shell, 'web'>): Promise<NativeLi
       await deepLink.onOpenUrl((urls) => urls.forEach(handler));
     },
     closeExternal: async () => undefined,
+  };
+}
+
+/** Móvil: Custom Tabs (Android) o Safari View (iOS), que comparten sesión con el navegador del sistema. */
+async function capacitorLink(): Promise<NativeLink> {
+  const [{ Browser }, { App }] = await Promise.all([
+    import('@capacitor/browser'),
+    import('@capacitor/app'),
+  ]);
+  return {
+    callbackUrl: CALLBACK_URLS.capacitor,
+    openExternal: (url) => Browser.open({ url, windowName: '_self' }),
+    onDeepLink: async (handler) => {
+      await App.addListener('appUrlOpen', ({ url }) => handler(url));
+    },
+    closeExternal: () => Browser.close().catch(() => undefined),
   };
 }

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Colores de marca (tokens de healthtools-design-system). -->
+    <color name="ic_launcher_background">#147D73</color>
+    <color name="ht_bg">#F6F8F9</color>
+</resources>
