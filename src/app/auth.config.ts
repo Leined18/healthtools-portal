@@ -10,7 +10,8 @@ export const AUTH0_CONFIG = {
   /** Aplicación "Native": apps instaladas de escritorio y móvil (navegador del sistema + PKCE). */
   nativeClientId: 'VXmBDem3LVnCOmV3tn5VGpixPOot3CW7',
   audience: 'https://health-tools-api',
-  userApiBaseUrl: '/user-api',
+  /** API de la cuenta del usuario (app de Administración), a través del gateway. */
+  accountApiBaseUrl: '/apps/admin/api/v1',
 } as const;
 
 /**
