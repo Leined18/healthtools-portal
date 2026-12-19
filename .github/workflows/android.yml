@@ -37,6 +37,19 @@ jobs:
           java-version: '21'
           cache: gradle
       - run: npm ci --no-audit --no-fund
+      - name: Versión de esta build
+        id: version
+        shell: bash
+        # Cada build lleva una versión mayor que la anterior, para que el instalador actualice encima sin desinstalar.
+        # Con una etiqueta vX.Y.Z, esa versión; si no, MAYOR.MENOR de tauri.conf.json + número de ejecución.
+        run: |
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            version="${GITHUB_REF_NAME#v}"
+          else
+            version="$(node -p "require('./src-tauri/tauri.conf.json').version.split('.').slice(0, 2).join('.')").$GITHUB_RUN_NUMBER"
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Versión: $version"
       - name: Interfaz para la app instalada
         env:
           HEALTHTOOLS_SERVER_URL: ${{ vars.HEALTHTOOLS_SERVER_URL }}
@@ -44,6 +57,9 @@ jobs:
       - run: npx cap sync android
       - name: Compilar APK
         working-directory: android
+        env:
+          HEALTHTOOLS_VERSION_NAME: ${{ steps.version.outputs.version }}
+          HEALTHTOOLS_VERSION_CODE: ${{ github.run_number }}
         run: ./gradlew --no-daemon assembleDebug
       - uses: actions/upload-artifact@v7
         if: github.event_name != 'pull_request'

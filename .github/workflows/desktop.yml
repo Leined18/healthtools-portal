@@ -52,9 +52,24 @@ jobs:
           key: cargo-${{ runner.os }}-${{ hashFiles('src-tauri/Cargo.lock') }}
           restore-keys: cargo-${{ runner.os }}-
       - run: npm ci --no-audit --no-fund
+      - name: Versión de esta build
+        id: version
+        shell: bash
+        # Cada build lleva una versión mayor que la anterior, para que el instalador actualice encima sin desinstalar.
+        # Con una etiqueta vX.Y.Z, esa versión; si no, MAYOR.MENOR de tauri.conf.json + número de ejecución.
+        run: |
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            version="${GITHUB_REF_NAME#v}"
+          else
+            version="$(node -p "require('./src-tauri/tauri.conf.json').version.split('.').slice(0, 2).join('.')").$GITHUB_RUN_NUMBER"
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Versión: $version"
       - name: Compilar
         env:
           HEALTHTOOLS_SERVER_URL: ${{ vars.HEALTHTOOLS_SERVER_URL }}
+          # Tauri mezcla este JSON con tauri.conf.json.
+          TAURI_CONFIG: '{"version":"${{ steps.version.outputs.version }}"}'
         run: npx tauri build ${{ github.event_name == 'pull_request' && '--bundles deb' || '' }}
       - uses: actions/upload-artifact@v7
         if: github.event_name != 'pull_request'
