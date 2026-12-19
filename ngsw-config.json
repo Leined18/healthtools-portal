@@ -25,10 +25,6 @@
     "!/**/*__*/**",
     "!/apps/**",
     "!/api/**",
-    "!/user-api/**",
-    "!/modules/**",
-    "!/database/**",
-    "!/css/**",
     "!/v3/**",
     "!/swagger-ui/**",
     "!/healthz"

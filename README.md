@@ -7,13 +7,13 @@ Aplicación Angular standalone con Bootstrap.
 ## Cómo encaja
 
 El portal es una SPA estática. No conoce ninguna app concreta: pide el catálogo a `/api/modules` y el perfil
-del usuario a `/user-api/users/me`. Todo va por rutas del mismo origen, que el
+del usuario a `/apps/admin/api/v1/me` (app de Administración). Todo va por rutas del mismo origen, que el
 [gateway](https://github.com/Leined18/healthtools-gateway) reparte:
 
 | Ruta | Destino |
 |---|---|
-| `/api/**`, `/modules/**`, `/database/**`, `/css/**` | monolito modular (transitorio) |
-| `/user-api/**` | user-service (`/api/v1/**`) |
+| `/api/modules` | catálogo, armado por el gateway con el `/manifest` de cada app |
+| `/apps/<app>/**` | cada app (biomagnetismo, admin...) |
 | resto | este portal |
 
 ## Desarrollo
@@ -23,9 +23,8 @@ npm ci
 npm start
 ```
 
-Abre `http://localhost:4200`. `proxy.conf.json` envía el catálogo y los recursos de módulos al monolito en
-`http://localhost:8080`, y `/user-api/*` a user-service en `http://localhost:8083/api/v1/*`.
-Arranca esos dos servicios en otras terminales (ver el README del paraguas).
+Abre `http://localhost:4200`. `proxy.conf.json` envía `/api/**` y `/apps/**` al gateway en
+`http://localhost:8080`: arranca antes la plataforma con `docker compose up` desde el paraguas.
 
 ## Autenticación
 
@@ -37,8 +36,7 @@ como callback y logout URL, y `http://localhost:4200` y `http://localhost:8080` 
 
 El portal se puede instalar desde Chrome, Edge o Android ("Instalar Health Tools") y desde Safari en iPhone
 ("Añadir a pantalla de inicio"). El service worker (`ngsw-config.json`) solo guarda la interfaz: HTML, CSS, JS e
-iconos. **Nunca guarda respuestas de la API** ni datos de pacientes, y no intercepta `/apps/**`, `/api/**` ni
-`/user-api/**`. Sin conexión se abre la interfaz con un aviso. Cuando hay una versión nueva, se ofrece
+iconos. **Nunca guarda respuestas de la API** ni datos de pacientes, y no intercepta `/apps/**` ni `/api/**`. Sin conexión se abre la interfaz con un aviso. Cuando hay una versión nueva, se ofrece
 "Actualizar" en vez de recargar por sorpresa. Solo se activa en la build de producción (`npm run build`).
 
 ## App de escritorio (Tauri 2)
