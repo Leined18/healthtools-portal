@@ -1,4 +1,4 @@
-import { detectShell, serverOrigin, serverUrl } from './shell';
+import { detectShell, isReloadShortcut, serverOrigin, serverUrl } from './shell';
 import { CALLBACK_URLS, isAuthCallback } from './native-link';
 
 describe('detectShell', () => {
@@ -44,5 +44,31 @@ describe('isAuthCallback', () => {
     expect(isAuthCallback('https://malo.example/?code=a&state=b', cb)).toBe(false);
     expect(isAuthCallback(cb, cb)).toBe(false);
     expect(isAuthCallback(`${cb}?code=abc`, cb)).toBe(false);
+  });
+});
+
+describe('isReloadShortcut', () => {
+  const key = (
+    key: string,
+    mods: Partial<Pick<KeyboardEvent, 'ctrlKey' | 'metaKey' | 'altKey'>> = {},
+  ) => ({
+    key,
+    ctrlKey: false,
+    metaKey: false,
+    altKey: false,
+    ...mods,
+  });
+
+  it('accepts F5 and Ctrl/Cmd+R', () => {
+    expect(isReloadShortcut(key('F5'))).toBe(true);
+    expect(isReloadShortcut(key('r', { ctrlKey: true }))).toBe(true);
+    expect(isReloadShortcut(key('R', { ctrlKey: true }))).toBe(true);
+    expect(isReloadShortcut(key('r', { metaKey: true }))).toBe(true);
+  });
+
+  it('ignores typing and other shortcuts', () => {
+    expect(isReloadShortcut(key('r'))).toBe(false);
+    expect(isReloadShortcut(key('r', { ctrlKey: true, altKey: true }))).toBe(false);
+    expect(isReloadShortcut(key('F4'))).toBe(false);
   });
 });

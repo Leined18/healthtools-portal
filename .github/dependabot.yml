@@ -5,6 +5,13 @@ updates:
   - package-ecosystem: npm
     directory: /
     schedule: { interval: weekly, day: monday }
+    ignore:
+      # TypeScript 7 aún no lo admite Angular 22 (rompe el build). Quitar cuando Angular lo soporte.
+      - dependency-name: typescript
+        update-types: [version-update:semver-major]
+      # Capacitor 9 exige Node 24; el proyecto usa Node 22 LTS. Subir Node y Capacitor juntos, a propósito.
+      - dependency-name: '@capacitor/*'
+        update-types: [version-update:semver-major]
     groups:
       angular: { patterns: ['@angular/*', '@angular-devkit/*'] }
       tauri: { patterns: ['@tauri-apps/*'] }
@@ -23,6 +30,12 @@ updates:
   - package-ecosystem: gradle
     directory: /android
     schedule: { interval: weekly, day: monday }
+    ignore:
+      # Gradle 9 y AGP 9 van con Capacitor 9: se suben juntos, no por separado.
+      - dependency-name: gradle-wrapper
+        update-types: [version-update:semver-major]
+      - dependency-name: com.android.tools.build:gradle
+        update-types: [version-update:semver-major]
     groups:
       menores: { update-types: [minor, patch] }
 

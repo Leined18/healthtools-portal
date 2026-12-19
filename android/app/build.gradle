@@ -7,8 +7,9 @@ android {
         applicationId "io.github.leined18.healthtools"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        // La CI pone una versión creciente en cada build (ver .github/workflows/android.yml); en local, 1 / 0.1.0.
+        versionCode((System.getenv("HEALTHTOOLS_VERSION_CODE") ?: "1").toInteger())
+        versionName(System.getenv("HEALTHTOOLS_VERSION_NAME") ?: "0.1.0")
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

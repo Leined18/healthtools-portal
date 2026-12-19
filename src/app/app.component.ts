@@ -11,7 +11,7 @@ import {
 import { EmbeddedAppBridge } from './embedded-app-bridge';
 import { ModuleCatalogItem, ModuleCatalogService } from './module-catalog.service';
 import { NativeAuth } from './shell/native-auth.service';
-import { isNativeShell, serverOrigin } from './shell/shell';
+import { isNativeShell, isReloadShortcut, serverOrigin } from './shell/shell';
 
 @Component({
   imports: [],
@@ -78,6 +78,18 @@ export class App implements OnInit {
       window.removeEventListener('online', onOnline);
       window.removeEventListener('offline', onOffline);
     });
+
+    if (this.native) {
+      // En las apps instaladas no hay barra del navegador: F5 y Ctrl/Cmd+R recargan, como en la web.
+      const onKeydown = (event: KeyboardEvent) => {
+        if (isReloadShortcut(event)) {
+          event.preventDefault();
+          this.reload();
+        }
+      };
+      window.addEventListener('keydown', onKeydown);
+      inject(DestroyRef).onDestroy(() => window.removeEventListener('keydown', onKeydown));
+    }
 
     const updates = inject(SwUpdate);
     if (updates.isEnabled) {

@@ -31,19 +31,19 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Dependencias de sistema (WebKitGTK)
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with:
           node-version: '22'
           cache: npm
       - name: Rust estable
         run: rustup toolchain install stable --profile minimal && rustup default stable
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: |
             ~/.cargo/registry
@@ -52,11 +52,26 @@ jobs:
           key: cargo-${{ runner.os }}-${{ hashFiles('src-tauri/Cargo.lock') }}
           restore-keys: cargo-${{ runner.os }}-
       - run: npm ci --no-audit --no-fund
+      - name: Versión de esta build
+        id: version
+        shell: bash
+        # Cada build lleva una versión mayor que la anterior, para que el instalador actualice encima sin desinstalar.
+        # Con una etiqueta vX.Y.Z, esa versión; si no, MAYOR.MENOR de tauri.conf.json + número de ejecución.
+        run: |
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            version="${GITHUB_REF_NAME#v}"
+          else
+            version="$(node -p "require('./src-tauri/tauri.conf.json').version.split('.').slice(0, 2).join('.')").$GITHUB_RUN_NUMBER"
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Versión: $version"
       - name: Compilar
         env:
           HEALTHTOOLS_SERVER_URL: ${{ vars.HEALTHTOOLS_SERVER_URL }}
+          # Tauri mezcla este JSON con tauri.conf.json.
+          TAURI_CONFIG: '{"version":"${{ steps.version.outputs.version }}"}'
         run: npx tauri build ${{ github.event_name == 'pull_request' && '--bundles deb' || '' }}
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         if: github.event_name != 'pull_request'
         with:
           name: health-tools-${{ matrix.name }}
