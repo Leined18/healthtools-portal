@@ -195,6 +195,11 @@
   max-width: 190px;
 }
 
+.reload-button span {
+  display: inline-block;
+  margin-right: 2px;
+}
+
 .page-content {
   width: min(100%, 1440px);
   margin: 0 auto;
@@ -615,6 +620,16 @@
 
   .topbar-actions .connection-state {
     display: none;
+  }
+
+  /* En pantallas estrechas solo el icono; el nombre sigue en title y en el texto para lectores. */
+  .reload-button {
+    font-size: 0;
+  }
+
+  .reload-button span {
+    font-size: 14px;
+    margin-right: 0;
   }
 
   .account-summary {

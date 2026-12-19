@@ -46,3 +46,15 @@ export function serverOrigin(
 export function serverUrl(path: string, shell: Shell = detectShell(), origin?: string): string {
   return shell === 'web' ? path : new URL(path, origin ?? serverOrigin(shell)).href;
 }
+
+/** F5 o Ctrl/Cmd+R, los atajos de recarga del navegador. */
+export function isReloadShortcut(
+  event: Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaKey' | 'altKey'>,
+): boolean {
+  if (event.altKey) {
+    return false;
+  }
+  return (
+    event.key === 'F5' || ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'r')
+  );
+}

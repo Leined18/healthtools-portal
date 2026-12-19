@@ -47,6 +47,14 @@
           <span class="status-indicator" aria-hidden="true"></span>
           {{ loading() ? 'Conectando' : error() ? 'Sin conexión' : 'Servicios conectados' }}
         </div>
+        <button
+          class="btn btn-outline-secondary btn-sm reload-button"
+          type="button"
+          title="Recargar (F5)"
+          (click)="reload()"
+        >
+          <span aria-hidden="true">↻</span> Recargar
+        </button>
         @if (authenticated()) {
           <div class="account-summary d-grid text-end">
             <span class="fw-semibold text-truncate">
