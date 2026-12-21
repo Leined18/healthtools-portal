@@ -15,24 +15,35 @@ export const AUTH0_CONFIG = {
 } as const;
 
 /**
- * Opciones de Auth0 según dónde corre el portal. En las apps instaladas no hay cookies de terceros ni
- * iframe silencioso: la sesión se mantiene con refresh tokens rotatorios guardados en el almacenamiento
- * local de la app, y el login vuelve por el esquema propio de la app.
+ * Sesión que sobrevive a recargas: refresh tokens rotatorios guardados en el almacenamiento local.
+ * Los navegadores bloquean las cookies de terceros, así que el iframe silencioso de Auth0 no sirve para
+ * recuperar la sesión al recargar (salvo con un dominio propio en Auth0). Las apps de la plataforma usan la
+ * misma configuración y el mismo origen, así que comparten esta sesión también al abrirlas solas.
+ * Riesgo asumido: un XSS podría leer el token; lo limitan la CSP estricta, la rotación y la caducidad.
+ */
+const PERSISTENT_SESSION = {
+  useRefreshTokens: true,
+  useRefreshTokensFallback: false,
+  cacheLocation: 'localstorage',
+} as const;
+
+/**
+ * Opciones de Auth0 según dónde corre el portal. En la web, el login vuelve al propio portal; en las apps
+ * instaladas, por el esquema propio de la app (navegador del sistema + PKCE).
  */
 export function auth0Options(shell: Shell, origin: string = window.location.origin): AuthConfig {
   if (shell === 'web') {
     return {
       domain: AUTH0_CONFIG.domain,
       clientId: AUTH0_CONFIG.clientId,
+      ...PERSISTENT_SESSION,
       authorizationParams: { audience: AUTH0_CONFIG.audience, redirect_uri: `${origin}/` },
     };
   }
   return {
     domain: AUTH0_CONFIG.domain,
     clientId: AUTH0_CONFIG.nativeClientId,
-    useRefreshTokens: true,
-    useRefreshTokensFallback: false,
-    cacheLocation: 'localstorage',
+    ...PERSISTENT_SESSION,
     authorizationParams: {
       audience: AUTH0_CONFIG.audience,
       redirect_uri: CALLBACK_URLS[shell],
