@@ -13,6 +13,7 @@ del usuario a `/apps/admin/api/v1/me` (app de Administración). Todo va por ruta
 | Ruta | Destino |
 |---|---|
 | `/api/modules` | catálogo, armado por el gateway con el `/manifest` de cada app |
+| `/api/search?q=` | buscador universal (ADR-006): Enter en la portada, con sesión, busca dentro de todos los módulos |
 | `/apps/<app>/**` | cada app (biomagnetismo, admin...) |
 | resto | este portal |
 

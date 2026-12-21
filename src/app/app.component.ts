@@ -3,7 +3,9 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthService } from '@auth0/auth0-angular';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { SwUpdate } from '@angular/service-worker';
+import { HttpErrorResponse } from '@angular/common/http';
 import { filter } from 'rxjs';
+import { SearchResults, SearchState } from './search-results';
 import {
   AuthenticatedProfileService,
   AuthenticatedUserProfile,
@@ -11,18 +13,26 @@ import {
 import { EmbeddedAppBridge } from './embedded-app-bridge';
 import { ModuleCatalogItem, ModuleCatalogService } from './module-catalog.service';
 import { matchesQuery } from './module-search';
+import {
+  isSafeLink,
+  MIN_QUERY_LENGTH,
+  SearchGroup,
+  SearchHit,
+  UniversalSearchService,
+} from './universal-search.service';
 import { SkyScene } from './sky-scene';
 import { NativeAuth } from './shell/native-auth.service';
 import { isNativeShell, isReloadShortcut, serverOrigin } from './shell/shell';
 
 @Component({
-  imports: [SkyScene],
+  imports: [SkyScene, SearchResults],
   selector: 'app-root',
   styleUrl: './app.component.scss',
   templateUrl: './app.component.html',
 })
 export class App implements OnInit {
   private readonly catalog = inject(ModuleCatalogService);
+  private readonly universalSearch = inject(UniversalSearchService);
   private readonly sanitizer = inject(DomSanitizer);
   private readonly auth = inject(AuthService);
   private readonly profileService = inject(AuthenticatedProfileService);
@@ -33,6 +43,11 @@ export class App implements OnInit {
 
   protected readonly modules = signal<ModuleCatalogItem[]>([]);
   protected readonly selectedModule = signal<ModuleCatalogItem | null>(null);
+  /** Ficha que se abre dentro del módulo, p. ej. «#par/…» desde un resultado del buscador. */
+  private readonly selectedEntry = signal('');
+  /** Resultados del buscador universal (Enter en la portada con la sesión iniciada). */
+  protected readonly search = signal<SearchState>({ kind: 'idle' });
+  protected readonly minQueryLength = MIN_QUERY_LENGTH;
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
   protected readonly authenticated = signal(false);
@@ -46,7 +61,8 @@ export class App implements OnInit {
   /** Texto del buscador de la portada: filtra los módulos por nombre, descripción y categoría. */
   protected readonly query = signal('');
   protected readonly filteredModules = computed(() => {
-    const query = this.query();
+    // Con resultados del buscador a la vista, la lista de módulos se muestra entera.
+    const query = this.search().kind === 'idle' ? this.query() : '';
     return this.modules().filter((module) => matchesQuery(module, query));
   });
   /** Nombre de pila para el saludo; nunca el correo. */
@@ -80,6 +96,10 @@ export class App implements OnInit {
         return null;
       }
 
+      const entry = this.selectedEntry();
+      if (entry && isSafeLink(entry)) {
+        url.hash = entry;
+      }
       return this.sanitizer.bypassSecurityTrustResourceUrl(url.href);
     } catch {
       return null;
@@ -114,7 +134,10 @@ export class App implements OnInit {
       }
     };
     // Atrás/adelante del navegador abre y cierra módulos, igual que en una web normal.
-    const onPopState = () => this.selectedModule.set(this.moduleFromHash());
+    const onPopState = () => {
+      this.selectedEntry.set('');
+      this.selectedModule.set(this.moduleFromHash());
+    };
     window.addEventListener('keydown', onSearchShortcut);
     window.addEventListener('popstate', onPopState);
     inject(DestroyRef).onDestroy(() => {
@@ -222,11 +245,20 @@ export class App implements OnInit {
     });
   }
 
-  protected openModule(module: ModuleCatalogItem): void {
+  protected openModule(module: ModuleCatalogItem, entry = ''): void {
     if (this.selectedModule()?.id !== module.id) {
       history.pushState(null, '', `#${encodeURIComponent(module.id)}`);
     }
+    this.selectedEntry.set(entry);
     this.selectedModule.set(module);
+  }
+
+  /** Abre la ficha de un resultado dentro de su módulo. */
+  protected openResult(group: SearchGroup, hit: SearchHit): void {
+    const module = this.modules().find((m) => m.id === group.module);
+    if (module && isSafeLink(hit.link)) {
+      this.openModule(module, hit.link);
+    }
   }
 
   protected goHome(): void {
@@ -236,9 +268,17 @@ export class App implements OnInit {
     }
   }
 
-  /** Enter en el buscador abre el primer módulo que coincide. */
-  protected openFirstMatch(event: Event): void {
+  /**
+   * Enter en el buscador: con la sesión iniciada busca en el contenido de todos los módulos; sin sesión
+   * abre el primer módulo que coincide.
+   */
+  protected submitSearch(event: Event): void {
     event.preventDefault();
+    const query = this.query().trim();
+    if (this.authenticated() && query.length >= MIN_QUERY_LENGTH) {
+      this.runSearch(query);
+      return;
+    }
     const first = this.filteredModules()[0];
     if (first) {
       this.openModule(first);
@@ -247,6 +287,31 @@ export class App implements OnInit {
 
   protected onQuery(event: Event): void {
     this.query.set((event.target as HTMLInputElement).value);
+    // Al escribir de nuevo se vuelve a filtrar módulos; Enter repite la búsqueda en su contenido.
+    this.search.set({ kind: 'idle' });
+  }
+
+  protected clearQuery(): void {
+    this.query.set('');
+    this.search.set({ kind: 'idle' });
+  }
+
+  private runSearch(query: string): void {
+    this.search.set({ kind: 'loading', query });
+    this.universalSearch
+      .search(query)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (response) => this.search.set({ kind: 'ready', response }),
+        error: (error: unknown) =>
+          this.search.set({
+            kind: 'error',
+            message:
+              error instanceof HttpErrorResponse && error.status === 401
+                ? 'Tu sesión ha caducado. Vuelve a iniciar sesión para buscar.'
+                : 'No se pudo buscar en los módulos. Inténtalo de nuevo.',
+          }),
+      });
   }
 
   private moduleFromHash(): ModuleCatalogItem | null {

@@ -10,6 +10,8 @@ export interface ModuleCatalogItem {
   category: string;
   basePath: string;
   uiPath: string;
+  /** El módulo responde al buscador universal (ADR-006). */
+  search?: boolean;
 }
 
 @Injectable({ providedIn: 'root' })

@@ -1,0 +1,55 @@
+<section class="results" aria-labelledby="results-title" aria-live="polite">
+  <div class="results-heading">
+    <span class="eyebrow-plain">En tus módulos</span>
+    <h2 id="results-title">Lo que <span class="glow-text">encontramos</span></h2>
+  </div>
+
+  <p class="results-notice">
+    Herramienta de consulta para profesionales de terapias complementarias. Es una ayuda
+    complementaria, no un diagnóstico: ante un problema de salud grave, acude siempre al médico.
+  </p>
+
+  @if (state(); as state) {
+    @if (state.kind === 'loading') {
+      <p class="inline-message" role="status">Buscando en tus módulos…</p>
+    } @else if (state.kind === 'error') {
+      <p class="inline-message" role="alert">{{ state.message }}</p>
+    } @else if (state.kind === 'ready') {
+      @if (state.response.groups.length === 0) {
+        <p class="inline-message">Ningún módulo tiene fichas para «{{ state.response.query }}».</p>
+      }
+      <div class="result-groups">
+        @for (group of state.response.groups; track group.module) {
+          <section class="result-group" [attr.aria-label]="group.name">
+            <h3 class="result-module">{{ group.name }}</h3>
+            <ul class="result-list">
+              @for (hit of group.results; track hit.link) {
+                <li>
+                  <button class="result" type="button" (click)="opened.emit({ group, hit })">
+                    <span class="result-title">{{ hit.title }}</span>
+                    @if (hit.summary) {
+                      <span class="result-summary">{{ hit.summary }}</span>
+                    }
+                    <span class="result-meta">
+                      @if (hit.matched.length) {
+                        <span>Coincide: {{ hit.matched.join(', ') }}</span>
+                      }
+                      @if (hit.source) {
+                        <span>Fuente: {{ hit.source }}</span>
+                      }
+                    </span>
+                  </button>
+                </li>
+              }
+            </ul>
+          </section>
+        }
+      </div>
+      @if (state.response.unavailable.length) {
+        <p class="inline-message">
+          Sin respuesta ahora mismo: {{ state.response.unavailable.join(', ') }}.
+        </p>
+      }
+    }
+  }
+</section>
