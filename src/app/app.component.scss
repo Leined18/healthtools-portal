@@ -5,7 +5,11 @@
   display: flex;
   min-height: 100dvh;
   flex-direction: column;
-  background: var(--ht-color-surface);
+  background: transparent;
+}
+
+.in-module {
+  background: var(--ht-color-bg);
 }
 
 // Barra superior
@@ -20,6 +24,7 @@
 
 .in-module .topbar {
   padding-block: var(--ht-space-2);
+  background: var(--ht-color-surface);
   border-bottom: 1px solid var(--ht-color-border);
 }
 
@@ -207,32 +212,51 @@
   border: 1px solid var(--ht-color-danger-border);
 }
 
-// Portada: el buscador
+// Portada: cielo de atardecer, buscador y módulos
 
 .launcher {
+  position: relative;
+  overflow-x: clip;
   display: grid;
   flex: 1;
-  align-content: center;
-  padding: var(--ht-space-7) clamp(var(--ht-space-4), 8vw, 10rem);
+  gap: var(--ht-space-7);
+  align-content: start;
+  padding: var(--ht-space-6) clamp(var(--ht-space-4), 6vw, 6rem) var(--ht-space-7);
 }
 
-.launcher-inner {
+.hero {
   display: grid;
-  width: min(100%, 56rem);
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  align-items: center;
   gap: var(--ht-space-6);
+  min-height: min(54vh, 32rem);
 }
 
-.intro {
+.hero-copy {
   display: grid;
-  gap: var(--ht-space-4);
+  gap: var(--ht-space-5);
+  justify-items: start;
+}
 
-  p {
-    max-width: 60ch;
-    margin: 0;
-    color: var(--ht-color-text-muted);
-    font-size: var(--ht-text-lg);
-    animation: rise 600ms 40ms var(--ht-ease) both;
-  }
+.eyebrow {
+  padding: var(--ht-space-1) var(--ht-space-3);
+  color: var(--ht-color-text);
+  border: 1px solid var(--ht-glass-border);
+  border-radius: var(--ht-radius-full);
+  background: rgb(255 255 255 / 6%);
+  font-size: var(--ht-text-xs);
+  font-weight: var(--ht-weight-semibold);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  animation: rise 600ms var(--ht-ease) both;
+}
+
+.eyebrow-plain {
+  color: var(--ht-color-text-muted);
+  font-size: var(--ht-text-xs);
+  font-weight: var(--ht-weight-semibold);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
 }
 
 h1 {
@@ -241,141 +265,240 @@ h1 {
   font-weight: var(--ht-weight-bold);
   line-height: var(--ht-leading-display);
   letter-spacing: var(--ht-tracking-display);
-  text-wrap: balance;
-  animation: rise 600ms var(--ht-ease) both;
+  animation: rise 700ms 60ms var(--ht-ease) both;
 }
 
+// Brillo de marca: solo en palabras sueltas de un titular.
+.glow-text {
+  color: var(--ht-color-primary);
+  background: var(--ht-gradient-brand);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.lead {
+  max-width: 46ch;
+  margin: 0;
+  color: var(--ht-color-text-muted);
+  font-size: var(--ht-text-lg);
+  animation: rise 700ms 120ms var(--ht-ease) both;
+}
+
+// El buscador es una cápsula clara sobre la noche: lo primero que se ve.
 .search {
-  position: relative;
   display: flex;
+  width: min(100%, 40rem);
   align-items: center;
   gap: var(--ht-space-3);
-  padding: 0 var(--ht-space-5);
-  background: var(--ht-color-surface-muted);
-  border: 2px solid var(--ht-color-text);
-  border-radius: var(--ht-radius-lg);
+  padding: var(--ht-space-2) var(--ht-space-2) var(--ht-space-2) var(--ht-space-5);
+  color: #160f2e;
+  background: rgb(255 255 255 / 94%);
+  border-radius: var(--ht-radius-full);
+  box-shadow:
+    0 0 0 6px rgb(201 167 255 / 18%),
+    0 20px 60px rgb(255 159 210 / 22%);
   transition: box-shadow var(--ht-duration-normal) var(--ht-ease);
-  animation: rise 600ms 80ms var(--ht-ease) both;
+  animation: rise 700ms 180ms var(--ht-ease) both;
 
   &:focus-within {
-    box-shadow: 0 0 0 4px var(--ht-color-primary-soft);
+    box-shadow:
+      0 0 0 6px rgb(255 194 122 / 45%),
+      0 20px 60px rgb(255 159 210 / 30%);
   }
 
   input {
     width: 100%;
     min-width: 0;
-    min-height: 4.25rem;
+    min-height: 3.25rem;
     padding: 0;
-    color: var(--ht-color-text);
+    color: #160f2e;
     background: transparent;
     border: 0;
-    font-size: clamp(1.125rem, 1rem + 0.6vw, 1.5rem);
+    font-size: var(--ht-text-lg);
     outline: none;
     box-shadow: none;
 
     &::placeholder {
-      color: var(--ht-color-text-muted);
+      color: #5b4f7d;
       opacity: 1;
+    }
+
+    &::-webkit-search-cancel-button {
+      appearance: none;
     }
 
     &:disabled {
       cursor: progress;
     }
-
-    // Se usa el botón propio de borrar, con el estilo de HealthTools.
-    &::-webkit-search-cancel-button {
-      appearance: none;
-    }
   }
 }
 
-.search-icon {
-  width: 26px;
-  height: 26px;
+.search-icon,
+.clear-button svg {
+  width: 22px;
+  height: 22px;
   flex: none;
   fill: none;
-  stroke: var(--ht-color-text);
+  stroke: currentColor;
   stroke-linecap: round;
   stroke-width: 2;
 }
 
+.clear-button {
+  display: grid;
+  width: var(--ht-target-min);
+  height: var(--ht-target-min);
+  flex: none;
+  place-items: center;
+  color: #5b4f7d;
+  background: none;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+
+  &:hover {
+    color: #160f2e;
+    background: rgb(22 15 46 / 8%);
+  }
+
+  &:focus-visible {
+    box-shadow: 0 0 0 2px #7c5cd6;
+  }
+}
+
 kbd {
   flex: none;
-  padding: 2px var(--ht-space-2);
-  color: var(--ht-color-text-muted);
-  background: var(--ht-color-surface);
-  border: 1px solid var(--ht-color-border);
-  border-radius: var(--ht-radius-sm);
+  padding: 0.7rem 1.1rem;
+  color: #ffffff;
+  background: #160f2e;
+  border-radius: var(--ht-radius-full);
   font-family: var(--ht-font-sans);
   font-size: var(--ht-text-sm);
   font-weight: var(--ht-weight-semibold);
 }
 
+// Módulos: tarjetas de cristal
+
 .modules {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--ht-space-3);
-  animation: rise 600ms 160ms var(--ht-ease) both;
+  display: grid;
+  gap: var(--ht-space-5);
+}
+
+.modules-heading {
+  display: grid;
+  gap: var(--ht-space-2);
 
   h2 {
-    margin: 0 var(--ht-space-1) 0 0;
-    color: var(--ht-color-text-muted);
-    font-family: var(--ht-font-sans);
-    font-size: var(--ht-text-md);
-    font-weight: var(--ht-weight-regular);
-    letter-spacing: 0;
+    margin: 0;
+    font-size: clamp(2rem, 1.4rem + 2vw, 3rem);
+    letter-spacing: -0.03em;
   }
 }
 
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--ht-space-3);
+.module-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  gap: var(--ht-space-4);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.chip {
-  @extend %button-base;
-  min-height: 3.25rem;
-  padding: 0 var(--ht-space-5);
+.module-card {
+  position: relative;
+  display: grid;
+  width: 100%;
+  min-height: 12rem;
+  grid-template-rows: auto 1fr auto;
+  align-content: start;
+  gap: var(--ht-space-2);
+  padding: var(--ht-space-5);
   color: var(--ht-color-text);
-  background: var(--ht-color-primary-soft);
-  border: 2px solid transparent;
-  border-radius: var(--ht-radius-full);
-  font-size: var(--ht-text-lg);
-
-  span[aria-hidden] {
-    transition: transform var(--ht-duration-fast) var(--ht-ease);
-  }
+  text-align: left;
+  background: var(--ht-glass-bg);
+  border: 1px solid var(--ht-glass-border);
+  border-radius: var(--ht-radius-lg);
+  backdrop-filter: blur(var(--ht-glass-blur));
+  cursor: pointer;
+  transition:
+    transform var(--ht-duration-normal) var(--ht-ease),
+    border-color var(--ht-duration-normal) var(--ht-ease),
+    box-shadow var(--ht-duration-normal) var(--ht-ease);
 
   &:hover {
-    color: var(--ht-color-text-on-primary);
-    background: var(--ht-color-text);
+    border-color: rgb(201 167 255 / 55%);
+    box-shadow: 0 18px 50px rgb(124 92 214 / 35%);
+    transform: translateY(-4px);
 
-    span[aria-hidden] {
-      transform: translate(2px, -2px);
+    .module-go {
+      color: var(--ht-color-text-on-accent);
+      background: var(--ht-color-accent);
     }
+  }
+
+  &:active {
+    transform: translateY(-1px) scale(0.99);
   }
 }
 
-// El primer resultado de una búsqueda es el que abre Enter: se marca con un borde.
-.chip-match {
-  border-color: var(--ht-color-text);
+// El primer resultado de una búsqueda es el que abre Enter.
+.module-match {
+  border-color: var(--ht-color-accent-strong);
 }
 
-.chip-loading {
-  width: 9rem;
+.module-mark {
+  display: grid;
+  width: 3rem;
+  height: 3rem;
+  margin-bottom: var(--ht-space-3);
+  place-items: center;
+  color: #160f2e;
+  background: var(--ht-gradient-brand);
+  border-radius: var(--ht-radius-md);
+  box-shadow: 0 0 28px rgb(255 159 210 / 45%);
+  font-family: var(--ht-font-display);
+  font-size: var(--ht-text-xl);
+  font-weight: var(--ht-weight-bold);
+}
+
+.module-name {
+  font-family: var(--ht-font-display);
+  font-size: var(--ht-text-xl);
+  font-weight: var(--ht-weight-bold);
+  letter-spacing: -0.02em;
+}
+
+.module-description {
+  max-width: 30ch;
+  padding-right: var(--ht-space-7);
+  color: var(--ht-color-text-muted);
+}
+
+.module-go {
+  position: absolute;
+  right: var(--ht-space-4);
+  bottom: var(--ht-space-4);
+  display: grid;
+  width: 2.5rem;
+  height: 2.5rem;
+  place-items: center;
+  border: 1px solid var(--ht-glass-border);
+  border-radius: 50%;
+  transition:
+    background-color var(--ht-duration-fast) var(--ht-ease),
+    color var(--ht-duration-fast) var(--ht-ease);
+}
+
+.module-loading {
   background: linear-gradient(
     90deg,
-    var(--ht-color-surface-muted),
-    var(--ht-color-primary-soft),
-    var(--ht-color-surface-muted)
+    var(--ht-glass-bg),
+    rgb(201 167 255 / 18%),
+    var(--ht-glass-bg)
   );
   background-size: 200% 100%;
-  pointer-events: none;
+  cursor: default;
   animation: shimmer 1.2s linear infinite;
 }
 
@@ -389,13 +512,15 @@ kbd {
 }
 
 .page-footer {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   gap: var(--ht-space-2) var(--ht-space-5);
-  padding: var(--ht-space-5) clamp(var(--ht-space-4), 5vw, 5rem);
+  padding: var(--ht-space-5) clamp(var(--ht-space-4), 6vw, 6rem);
   color: var(--ht-color-text-muted);
   font-size: var(--ht-text-sm);
+  border-top: 1px solid var(--ht-glass-border);
 }
 
 // Dentro de un módulo: el módulo ocupa todo lo que queda
@@ -427,6 +552,17 @@ kbd {
   }
 }
 
+@media (max-width: 900px) {
+  .hero {
+    grid-template-columns: 1fr;
+    min-height: 0;
+  }
+
+  .hero-copy {
+    position: relative;
+  }
+}
+
 @media (max-width: 640px) {
   .hide-small,
   .in-module .brand,
@@ -439,21 +575,8 @@ kbd {
     padding-inline: var(--ht-space-4);
   }
 
-  .launcher {
-    align-content: start;
-    padding-top: var(--ht-space-6);
-  }
-
   .search {
-    padding: 0 var(--ht-space-4);
-  }
-
-  .search input {
-    min-height: 3.5rem;
-  }
-
-  .chip {
-    font-size: var(--ht-text-md);
+    padding-left: var(--ht-space-4);
   }
 
   .pill-button {

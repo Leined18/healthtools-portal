@@ -71,6 +71,7 @@
             "styles": [
               "node_modules/@healthtools/design-system/css/fonts.css",
               "node_modules/@healthtools/design-system/css/tokens.css",
+              "node_modules/@healthtools/design-system/css/themes/atardecer.css",
               "node_modules/@healthtools/design-system/css/base.css",
               "src/styles.scss"
             ],

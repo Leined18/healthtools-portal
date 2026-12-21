@@ -5,3 +5,13 @@ html,
 body {
   height: 100%;
 }
+
+// Cielo de atardecer: violeta arriba, luz cálida en el horizonte y noche abajo.
+body {
+  background:
+    radial-gradient(60rem 26rem at 70% 58%, rgb(255 168 120 / 38%), transparent 70%),
+    radial-gradient(40rem 22rem at 30% 62%, rgb(231 127 181 / 30%), transparent 70%),
+    radial-gradient(70rem 40rem at 50% -10%, rgb(124 92 214 / 55%), transparent 70%),
+    linear-gradient(180deg, #1a1440 0%, #2b1e5e 38%, #3a2466 55%, #120f24 82%);
+  background-attachment: fixed;
+}
