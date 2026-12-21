@@ -36,7 +36,7 @@ como callback y logout URL, y `http://localhost:4200` y `http://localhost:8080` 
 
 El portal se puede instalar desde Chrome, Edge o Android ("Instalar Health Tools") y desde Safari en iPhone
 ("Añadir a pantalla de inicio"). El service worker (`ngsw-config.json`) solo guarda la interfaz: HTML, CSS, JS e
-iconos. **Nunca guarda respuestas de la API** ni datos de pacientes, y no intercepta `/apps/**` ni `/api/**`. Sin conexión se abre la interfaz con un aviso. Cuando hay una versión nueva, se ofrece
+iconos. **Nunca guarda respuestas de la API** ni datos de pacientes, y no intercepta `/apps/**` ni `/api/**`. Siempre pide la página al servidor y solo usa la copia guardada sin conexión, para que una versión nueva se vea al recargar. Sin conexión se abre la interfaz con un aviso. Cuando hay una versión nueva, se ofrece
 "Actualizar" en vez de recargar por sorpresa. Solo se activa en la build de producción (`npm run build`).
 
 ## App de escritorio (Tauri 2)
