@@ -10,6 +10,7 @@ import {
 } from './authenticated-profile.service';
 import { EmbeddedAppBridge } from './embedded-app-bridge';
 import { ModuleCatalogItem, ModuleCatalogService } from './module-catalog.service';
+import { matchesQuery } from './module-search';
 import { NativeAuth } from './shell/native-auth.service';
 import { isNativeShell, isReloadShortcut, serverOrigin } from './shell/shell';
 
@@ -41,6 +42,29 @@ export class App implements OnInit {
   protected readonly updateReady = signal(false);
   /** Sin conexión, la PWA abre la interfaz, pero los datos siguen solo en el servidor. */
   protected readonly online = signal(navigator.onLine);
+  /** Texto del buscador de la portada: filtra los módulos por nombre, descripción y categoría. */
+  protected readonly query = signal('');
+  protected readonly filteredModules = computed(() => {
+    const query = this.query();
+    return this.modules().filter((module) => matchesQuery(module, query));
+  });
+  /** Nombre de pila para el saludo; nunca el correo. */
+  protected readonly firstName = computed(() => {
+    const name = this.profile()?.name?.trim();
+    return name && !name.includes('@') ? name.split(/\s+/)[0] : null;
+  });
+  protected readonly greeting = computed(() => {
+    const name = this.firstName();
+    return name ? `¿Con qué trabajas hoy, ${name}?` : '¿Con qué trabajas hoy?';
+  });
+  protected readonly initials = computed(() => {
+    const name = this.profile()?.name?.trim() || this.profile()?.email || '';
+    const parts = name.includes('@') ? [name] : name.split(/\s+/);
+    return parts
+      .slice(0, 2)
+      .map((part) => part[0]?.toUpperCase() ?? '')
+      .join('');
+  });
   protected readonly selectedModuleUrl = computed<SafeResourceUrl | null>(() => {
     const path = this.selectedModule()?.uiPath;
     if (!path) {
@@ -77,6 +101,23 @@ export class App implements OnInit {
     inject(DestroyRef).onDestroy(() => {
       window.removeEventListener('online', onOnline);
       window.removeEventListener('offline', onOffline);
+    });
+
+    // Ctrl/Cmd+K lleva al buscador desde cualquier sitio del portal.
+    const onSearchShortcut = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        this.goHome();
+        setTimeout(() => document.getElementById('module-search')?.focus());
+      }
+    };
+    // Atrás/adelante del navegador abre y cierra módulos, igual que en una web normal.
+    const onPopState = () => this.selectedModule.set(this.moduleFromHash());
+    window.addEventListener('keydown', onSearchShortcut);
+    window.addEventListener('popstate', onPopState);
+    inject(DestroyRef).onDestroy(() => {
+      window.removeEventListener('keydown', onSearchShortcut);
+      window.removeEventListener('popstate', onPopState);
     });
 
     if (this.native) {
@@ -168,7 +209,8 @@ export class App implements OnInit {
     this.catalog.getModules().subscribe({
       next: (modules) => {
         this.modules.set(modules);
-        this.selectedModule.set(modules[0] ?? null);
+        // Al recargar dentro de un módulo se vuelve a ese módulo, no a la portada.
+        this.selectedModule.set(this.moduleFromHash());
         this.loading.set(false);
       },
       error: () => {
@@ -178,24 +220,35 @@ export class App implements OnInit {
     });
   }
 
-  protected selectModule(module: ModuleCatalogItem): void {
+  protected openModule(module: ModuleCatalogItem): void {
+    if (this.selectedModule()?.id !== module.id) {
+      history.pushState(null, '', `#${encodeURIComponent(module.id)}`);
+    }
     this.selectedModule.set(module);
   }
 
-  protected moduleIcon(moduleId: string): string {
-    switch (moduleId) {
-      case 'psychobiology':
-        return 'Ψ';
-      case 'biomagnetism':
-        return '⊕';
-      case 'music-therapy':
-        return '♫';
-      default:
-        return '▦';
+  protected goHome(): void {
+    if (this.selectedModule()) {
+      history.pushState(null, '', location.pathname + location.search);
+      this.selectedModule.set(null);
     }
   }
 
-  protected scrollToModules(): void {
-    document.getElementById('modules')?.scrollIntoView({ behavior: 'smooth' });
+  /** Enter en el buscador abre el primer módulo que coincide. */
+  protected openFirstMatch(event: Event): void {
+    event.preventDefault();
+    const first = this.filteredModules()[0];
+    if (first) {
+      this.openModule(first);
+    }
+  }
+
+  protected onQuery(event: Event): void {
+    this.query.set((event.target as HTMLInputElement).value);
+  }
+
+  private moduleFromHash(): ModuleCatalogItem | null {
+    const id = decodeURIComponent(location.hash.slice(1));
+    return (id && this.modules().find((module) => module.id === id)) || null;
   }
 }
