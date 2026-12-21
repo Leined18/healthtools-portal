@@ -31,6 +31,57 @@ export function isAuthCallback(url: string, callbackUrl: string): boolean {
   return params.has('state') && (params.has('code') || params.has('error'));
 }
 
+/**
+ * Enlaces de vuelta ya atendidos en esta ventana. Se guardan en sessionStorage para que sobrevivan a una
+ * recarga: sin eso, el escritorio vuelve a canjear el enlace de arranque y muestra un error de login falso.
+ * Solo se guarda el `state` (aleatorio y de un solo uso), nunca el código.
+ */
+export class HandledLinks {
+  private static readonly KEY = 'healthtools.handled-links';
+  private static readonly MAX = 20;
+
+  constructor(private readonly storage: Pick<Storage, 'getItem' | 'setItem'>) {}
+
+  /** true la primera vez que llega este enlace; false si ya se atendió. Sin `state`, siempre true. */
+  claim(url: string): boolean {
+    const key = stateOf(url);
+    if (!key) {
+      return true; // p. ej. la vuelta del logout: no canjea nada y puede repetirse
+    }
+    const seen = this.read();
+    if (seen.includes(key)) {
+      return false;
+    }
+    this.write([...seen, key].slice(-HandledLinks.MAX));
+    return true;
+  }
+
+  private read(): string[] {
+    try {
+      const value: unknown = JSON.parse(this.storage.getItem(HandledLinks.KEY) ?? '[]');
+      return Array.isArray(value) ? value.filter((item) => typeof item === 'string') : [];
+    } catch {
+      return [];
+    }
+  }
+
+  private write(keys: string[]): void {
+    try {
+      this.storage.setItem(HandledLinks.KEY, JSON.stringify(keys));
+    } catch {
+      // Sin almacenamiento (modo privado): solo se pierde la protección tras recargar.
+    }
+  }
+}
+
+function stateOf(url: string): string | null {
+  try {
+    return new URL(url).searchParams.get('state');
+  } catch {
+    return null;
+  }
+}
+
 export async function nativeLink(shell: Exclude<Shell, 'web'>): Promise<NativeLink> {
   return shell === 'tauri' ? tauriLink() : capacitorLink();
 }

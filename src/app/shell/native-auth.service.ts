@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { AuthService } from '@auth0/auth0-angular';
 import { from, Observable, switchMap } from 'rxjs';
-import { isAuthCallback, NativeLink, nativeLink } from './native-link';
+import { HandledLinks, isAuthCallback, NativeLink, nativeLink } from './native-link';
 import { detectShell } from './shell';
 
 /**
@@ -14,8 +14,11 @@ export class NativeAuth {
   private readonly auth = inject(AuthService);
   private readonly shell = detectShell();
   private link: Promise<NativeLink> | null = null;
-  /** El mismo enlace puede llegar dos veces (arranque y evento); un código solo se canjea una vez. */
-  private readonly handled = new Set<string>();
+  /**
+   * El mismo enlace puede llegar dos veces (arranque y evento) y, en escritorio, vuelve a llegar tras cada
+   * recarga: el sistema guarda el enlace con el que se abrió la app. Un código solo se canjea una vez.
+   */
+  private readonly handled = new HandledLinks(sessionStorage);
 
   /** En las apps instaladas, escucha la vuelta del login. Llamar una vez al arrancar. */
   start(onError: () => void): void {
@@ -27,10 +30,9 @@ export class NativeAuth {
     link
       .then((l) =>
         l.onDeepLink((url) => {
-          if (this.handled.has(url)) {
+          if (!this.handled.claim(url)) {
             return;
           }
-          this.handled.add(url);
           if (isAuthCallback(url, l.callbackUrl)) {
             this.auth.handleRedirectCallback(url).subscribe({
               next: () => void l.closeExternal(),
