@@ -1,31 +1,7 @@
-// Los tokens (--ht-*) vienen de @healthtools/design-system, cargado antes en angular.json.
-@use 'bootstrap/scss/bootstrap';
+// Fuentes, tokens (--ht-*) y base accesible vienen de @healthtools/design-system (ver angular.json).
+// Aquí solo va lo que es propio del portal.
 
-:root {
-  font-family: var(--ht-font-sans);
-  color: var(--ht-color-text);
-  background: var(--ht-color-bg);
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-}
-
-* {
-  box-sizing: border-box;
-}
-
+html,
 body {
-  min-width: 360px;
-  min-height: 100vh;
-  margin: 0;
-  background: var(--ht-color-bg);
-}
-
-button,
-a {
-  -webkit-tap-highlight-color: transparent;
-}
-
-::selection {
-  color: var(--ht-color-text-on-primary);
-  background: var(--ht-color-selection);
+  height: 100%;
 }
