@@ -523,6 +523,12 @@ kbd {
   border-top: 1px solid var(--ht-glass-border);
 }
 
+.footer-disclaimer {
+  flex-basis: 100%;
+  max-width: 80ch;
+  margin: 0;
+}
+
 // Dentro de un módulo: el módulo ocupa todo lo que queda
 
 .workspace {

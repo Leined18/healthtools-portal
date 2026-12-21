@@ -96,11 +96,13 @@
               HealthTools reúne todos tus módulos en un mismo sitio. Inicia sesión para usarlos.
             </p>
           } @else {
-            <p class="lead">Busca un módulo o elige uno de la lista.</p>
+            <p class="lead">Busca un módulo o pulsa Enter para buscar dentro de todos.</p>
           }
 
-          <form class="search" role="search" (submit)="openFirstMatch($event)">
-            <label class="ht-visually-hidden" for="module-search">Buscar un módulo</label>
+          <form class="search" role="search" (submit)="submitSearch($event)">
+            <label class="ht-visually-hidden" for="module-search"
+              >Buscar un módulo o dentro de los módulos</label
+            >
             <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true">
               <circle cx="11" cy="11" r="7" />
               <path d="m20 20-3.5-3.5" />
@@ -110,7 +112,10 @@
               id="module-search"
               type="search"
               autocomplete="off"
-              placeholder="Busca un módulo"
+              maxlength="200"
+              [placeholder]="
+                authenticated() ? 'Busca un módulo o lo que necesitas' : 'Busca un módulo'
+              "
               aria-describedby="search-hint"
               [value]="query()"
               (input)="onQuery($event)"
@@ -121,7 +126,7 @@
                 class="clear-button"
                 type="button"
                 aria-label="Borrar búsqueda"
-                (click)="query.set(''); searchInput.focus()"
+                (click)="clearQuery(); searchInput.focus()"
               >
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
               </button>
@@ -132,6 +137,10 @@
 
         <app-sky-scene />
       </section>
+
+      @if (search().kind !== 'idle') {
+        <app-search-results [state]="search()" (opened)="openResult($event.group, $event.hit)" />
+      }
 
       <section class="modules" aria-labelledby="modules-title" aria-live="polite">
         <div class="modules-heading">
@@ -166,7 +175,7 @@
               <li>
                 <button
                   class="module-card"
-                  [class.module-match]="first && query()"
+                  [class.module-match]="first && query() && search().kind === 'idle'"
                   type="button"
                   (click)="openModule(module)"
                 >
@@ -185,6 +194,11 @@
     <footer class="page-footer">
       <span>Tus datos viajan y se guardan cifrados.</span>
       <span>Cada módulo funciona también como app propia.</span>
+      <p class="footer-disclaimer">
+        HealthTools es una herramienta de consulta para profesionales de terapias complementarias.
+        Su información es una ayuda complementaria, no un diagnóstico, y no sustituye la consulta
+        médica. Ante un problema de salud grave, acude siempre al médico.
+      </p>
     </footer>
   }
 </div>

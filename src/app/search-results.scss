@@ -1,0 +1,116 @@
+:host {
+  display: block;
+}
+
+.results {
+  display: grid;
+  gap: var(--ht-space-4);
+  margin-bottom: var(--ht-space-7);
+}
+
+.results-notice {
+  max-width: 70ch;
+  margin: 0;
+  color: var(--ht-color-text-muted);
+  font-size: var(--ht-text-sm);
+}
+
+.result-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+  gap: var(--ht-space-4);
+}
+
+.result-group {
+  display: grid;
+  align-content: start;
+  gap: var(--ht-space-3);
+  padding: var(--ht-space-5);
+  background: var(--ht-glass-bg);
+  border: 1px solid var(--ht-glass-border);
+  border-radius: var(--ht-radius-lg);
+  backdrop-filter: blur(var(--ht-glass-blur));
+}
+
+.result-module {
+  margin: 0;
+  font-family: var(--ht-font-display);
+  font-size: var(--ht-text-lg);
+  letter-spacing: -0.01em;
+}
+
+.result-list {
+  display: grid;
+  gap: var(--ht-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.result {
+  display: grid;
+  width: 100%;
+  gap: var(--ht-space-1);
+  padding: var(--ht-space-3);
+  color: var(--ht-color-text);
+  text-align: left;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--ht-radius-md);
+  cursor: pointer;
+  transition: border-color var(--ht-duration-fast) var(--ht-ease);
+
+  &:hover,
+  &:focus-visible {
+    border-color: var(--ht-glass-border);
+  }
+}
+
+.result-title {
+  font-weight: var(--ht-weight-bold);
+}
+
+.result-summary {
+  color: var(--ht-color-text-muted);
+}
+
+.result-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ht-space-1) var(--ht-space-3);
+  color: var(--ht-color-text-muted);
+  font-size: var(--ht-text-sm);
+}
+
+.results-heading {
+  display: grid;
+  gap: var(--ht-space-2);
+
+  h2 {
+    margin: 0;
+    font-size: clamp(2rem, 1.4rem + 2vw, 3rem);
+    letter-spacing: -0.03em;
+  }
+}
+
+.inline-message {
+  margin: 0;
+  color: var(--ht-color-text-muted);
+}
+
+.eyebrow-plain {
+  color: var(--ht-color-text-muted);
+  font-size: var(--ht-text-xs);
+  font-weight: var(--ht-weight-semibold);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+// Mismo brillo de marca que en la portada.
+.glow-text {
+  color: var(--ht-color-primary);
+  background: var(--ht-gradient-brand);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
