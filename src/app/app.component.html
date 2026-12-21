@@ -4,7 +4,7 @@
   <header class="topbar">
     <div class="topbar-start">
       <a class="brand" href="/" (click)="$event.preventDefault(); goHome()"
-        >health<span>tools</span></a
+        >health<span class="glow-text">tools</span></a
       >
       @if (selectedModule(); as module) {
         <span class="topbar-divider" aria-hidden="true">/</span>
@@ -84,90 +84,102 @@
     </main>
   } @else {
     <main id="contenido" class="launcher">
-      <div class="launcher-inner">
-        <div class="intro">
-          <h1>{{ greeting() }}</h1>
+      <section class="hero">
+        <div class="hero-copy">
+          <span class="eyebrow">Tus herramientas · un solo acceso</span>
+          <h1>
+            ¿Con qué trabajas<br />
+            <span class="glow-text">{{ greetingHighlight() }}</span>
+          </h1>
           @if (!authenticated()) {
-            <p>
-              HealthTools reúne todos tus módulos en un solo acceso. Inicia sesión para usarlos.
-            </p>
-          }
-        </div>
-
-        <form class="search" role="search" (submit)="openFirstMatch($event)">
-          <label class="ht-visually-hidden" for="module-search">Buscar un módulo</label>
-          <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="11" cy="11" r="7" />
-            <path d="m20 20-3.5-3.5" />
-          </svg>
-          <input
-            #searchInput
-            id="module-search"
-            type="search"
-            autocomplete="off"
-            placeholder="Busca un módulo"
-            aria-describedby="search-hint"
-            [value]="query()"
-            (input)="onQuery($event)"
-            [disabled]="loading() || !!error()"
-          />
-          @if (query()) {
-            <button
-              class="icon-button"
-              type="button"
-              aria-label="Borrar búsqueda"
-              (click)="query.set(''); searchInput.focus()"
-            >
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
-            </button>
-          }
-          <kbd id="search-hint" class="hide-small" aria-label="Atajo: Control más K">Ctrl K</kbd>
-        </form>
-
-        <section class="modules" aria-labelledby="modules-title" aria-live="polite">
-          <h2 id="modules-title">Tus módulos</h2>
-          @if (loading()) {
-            <div class="chips" aria-label="Cargando módulos">
-              @for (placeholder of [1, 2, 3]; track placeholder) {
-                <span class="chip chip-loading" aria-hidden="true"></span>
-              }
-              <span class="ht-visually-hidden">Cargando módulos…</span>
-            </div>
-          } @else if (error()) {
-            <div class="inline-message" role="alert">
-              <span>{{ error() }}</span>
-              <button class="pill-button" type="button" (click)="loadModules()">Reintentar</button>
-            </div>
-          } @else if (modules().length === 0) {
-            <p class="inline-message">
-              Aún no hay módulos instalados. Cuando se añadan, aparecerán aquí.
-            </p>
-          } @else if (filteredModules().length === 0) {
-            <p class="inline-message">
-              Ningún módulo coincide con «{{ query() }}».
-              <button class="link-button" type="button" (click)="query.set('')">Ver todos</button>
+            <p class="lead">
+              HealthTools reúne todos tus módulos en un mismo sitio. Inicia sesión para usarlos.
             </p>
           } @else {
-            <ul class="chips">
-              @for (module of filteredModules(); track module.id; let first = $first) {
-                <li>
-                  <button
-                    class="chip"
-                    [class.chip-match]="first && query()"
-                    type="button"
-                    [title]="module.description"
-                    (click)="openModule(module)"
-                  >
-                    {{ module.name
-                    }}<span class="ht-visually-hidden">: {{ module.description }}</span>
-                    <span aria-hidden="true">↗</span>
-                  </button>
-                </li>
-              }
-            </ul>
+            <p class="lead">Busca un módulo o elige uno de la lista.</p>
           }
-        </section>
-      </div>
+
+          <form class="search" role="search" (submit)="openFirstMatch($event)">
+            <label class="ht-visually-hidden" for="module-search">Buscar un módulo</label>
+            <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.5-3.5" />
+            </svg>
+            <input
+              #searchInput
+              id="module-search"
+              type="search"
+              autocomplete="off"
+              placeholder="Busca un módulo"
+              aria-describedby="search-hint"
+              [value]="query()"
+              (input)="onQuery($event)"
+              [disabled]="loading() || !!error()"
+            />
+            @if (query()) {
+              <button
+                class="clear-button"
+                type="button"
+                aria-label="Borrar búsqueda"
+                (click)="query.set(''); searchInput.focus()"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+              </button>
+            }
+            <kbd id="search-hint" class="hide-small" aria-label="Atajo: Control más K">Ctrl K</kbd>
+          </form>
+        </div>
+
+        <app-sky-scene />
+      </section>
+
+      <section class="modules" aria-labelledby="modules-title" aria-live="polite">
+        <div class="modules-heading">
+          <span class="eyebrow-plain">Tu espacio</span>
+          <h2 id="modules-title">Tus <span class="glow-text">módulos</span></h2>
+        </div>
+
+        @if (loading()) {
+          <div class="module-grid" aria-label="Cargando módulos">
+            @for (placeholder of [1, 2, 3]; track placeholder) {
+              <span class="module-card module-loading" aria-hidden="true"></span>
+            }
+            <span class="ht-visually-hidden">Cargando módulos…</span>
+          </div>
+        } @else if (error()) {
+          <div class="inline-message" role="alert">
+            <span>{{ error() }}</span>
+            <button class="pill-button" type="button" (click)="loadModules()">Reintentar</button>
+          </div>
+        } @else if (modules().length === 0) {
+          <p class="inline-message">
+            Aún no hay módulos instalados. Cuando se añadan, aparecerán aquí.
+          </p>
+        } @else if (filteredModules().length === 0) {
+          <p class="inline-message">
+            Ningún módulo coincide con «{{ query() }}».
+            <button class="link-button" type="button" (click)="query.set('')">Ver todos</button>
+          </p>
+        } @else {
+          <ul class="module-grid">
+            @for (module of filteredModules(); track module.id; let first = $first) {
+              <li>
+                <button
+                  class="module-card"
+                  [class.module-match]="first && query()"
+                  type="button"
+                  (click)="openModule(module)"
+                >
+                  <span class="module-mark" aria-hidden="true">{{ module.name.charAt(0) }}</span>
+                  <span class="module-name">{{ module.name }}</span>
+                  <span class="module-description">{{ module.description }}</span>
+                  <span class="module-go" aria-hidden="true">→</span>
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      </section>
     </main>
 
     <footer class="page-footer">

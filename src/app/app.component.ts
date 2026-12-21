@@ -11,11 +11,12 @@ import {
 import { EmbeddedAppBridge } from './embedded-app-bridge';
 import { ModuleCatalogItem, ModuleCatalogService } from './module-catalog.service';
 import { matchesQuery } from './module-search';
+import { SkyScene } from './sky-scene';
 import { NativeAuth } from './shell/native-auth.service';
 import { isNativeShell, isReloadShortcut, serverOrigin } from './shell/shell';
 
 @Component({
-  imports: [],
+  imports: [SkyScene],
   selector: 'app-root',
   styleUrl: './app.component.scss',
   templateUrl: './app.component.html',
@@ -53,9 +54,10 @@ export class App implements OnInit {
     const name = this.profile()?.name?.trim();
     return name && !name.includes('@') ? name.split(/\s+/)[0] : null;
   });
-  protected readonly greeting = computed(() => {
+  /** Segunda línea del titular, la que brilla: «hoy, Ana?» o solo «hoy?». */
+  protected readonly greetingHighlight = computed(() => {
     const name = this.firstName();
-    return name ? `¿Con qué trabajas hoy, ${name}?` : '¿Con qué trabajas hoy?';
+    return name ? `hoy, ${name}?` : 'hoy?';
   });
   protected readonly initials = computed(() => {
     const name = this.profile()?.name?.trim() || this.profile()?.email || '';
