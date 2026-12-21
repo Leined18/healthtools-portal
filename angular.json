@@ -68,7 +68,12 @@
                 "input": "public"
               }
             ],
-            "styles": ["node_modules/@healthtools/design-system/css/tokens.css", "src/styles.scss"],
+            "styles": [
+              "node_modules/@healthtools/design-system/css/fonts.css",
+              "node_modules/@healthtools/design-system/css/tokens.css",
+              "node_modules/@healthtools/design-system/css/base.css",
+              "src/styles.scss"
+            ],
             "serviceWorker": "ngsw-config.json",
             "define": {
               "HEALTHTOOLS_SERVER_URL": "''"

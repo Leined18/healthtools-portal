@@ -1,7 +1,7 @@
 {
   "name": "Health Tools",
   "short_name": "Health Tools",
-  "description": "Plataforma modular para acceder a herramientas y servicios de salud.",
+  "description": "Un solo acceso a todos tus módulos de HealthTools.",
   "lang": "es",
   "dir": "ltr",
   "id": "/",
@@ -9,8 +9,8 @@
   "scope": "/",
   "display": "standalone",
   "orientation": "any",
-  "theme_color": "#147d73",
-  "background_color": "#f6f8f9",
+  "theme_color": "#ffffff",
+  "background_color": "#ffffff",
   "categories": ["health", "medical", "productivity"],
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
