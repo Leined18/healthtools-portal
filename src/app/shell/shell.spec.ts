@@ -1,5 +1,5 @@
 import { detectShell, isReloadShortcut, serverOrigin, serverUrl } from './shell';
-import { CALLBACK_URLS, isAuthCallback } from './native-link';
+import { CALLBACK_URLS, HandledLinks, isAuthCallback } from './native-link';
 
 describe('detectShell', () => {
   it('recognises Tauri, Capacitor and the browser', () => {
@@ -70,5 +70,50 @@ describe('isReloadShortcut', () => {
     expect(isReloadShortcut(key('r'))).toBe(false);
     expect(isReloadShortcut(key('r', { ctrlKey: true, altKey: true }))).toBe(false);
     expect(isReloadShortcut(key('F4'))).toBe(false);
+  });
+});
+
+describe('HandledLinks', () => {
+  const login = `${CALLBACK_URLS.tauri}?code=abc&state=s1`;
+
+  function memoryStorage(): Pick<Storage, 'getItem' | 'setItem'> {
+    const data = new Map<string, string>();
+    return { getItem: (k) => data.get(k) ?? null, setItem: (k, v) => void data.set(k, v) };
+  }
+
+  it('canjea cada vuelta del login una sola vez', () => {
+    const links = new HandledLinks(memoryStorage());
+    expect(links.claim(login)).toBe(true);
+    expect(links.claim(login)).toBe(false);
+  });
+
+  it('recuerda el enlace tras recargar la app (misma ventana)', () => {
+    const storage = memoryStorage();
+    expect(new HandledLinks(storage).claim(login)).toBe(true);
+    expect(new HandledLinks(storage).claim(login)).toBe(false);
+  });
+
+  it('acepta un login nuevo y repite la vuelta del logout', () => {
+    const links = new HandledLinks(memoryStorage());
+    links.claim(login);
+    expect(links.claim(`${CALLBACK_URLS.tauri}?code=def&state=s2`)).toBe(true);
+    expect(links.claim(CALLBACK_URLS.tauri)).toBe(true);
+    expect(links.claim(CALLBACK_URLS.tauri)).toBe(true);
+  });
+
+  it('no guarda el código, solo el state', () => {
+    const storage = memoryStorage();
+    new HandledLinks(storage).claim(login);
+    expect(storage.getItem('healthtools.handled-links')).not.toContain('abc');
+  });
+
+  it('sigue funcionando con almacenamiento roto', () => {
+    const broken = {
+      getItem: () => '{oops',
+      setItem: () => {
+        throw new Error('lleno');
+      },
+    };
+    expect(new HandledLinks(broken).claim(login)).toBe(true);
   });
 });
