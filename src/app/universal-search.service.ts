@@ -45,11 +45,12 @@ export class UniversalSearchService {
   private readonly auth = inject(AuthService);
   private readonly http = inject(HttpClient);
 
-  search(query: string): Observable<SearchResponse> {
+  /** Con `family`, la consulta solo llega a los módulos de esa familia. */
+  search(query: string, family?: string): Observable<SearchResponse> {
     return this.auth.getAccessTokenSilently().pipe(
       switchMap((token) =>
         this.http.get<SearchResponse>(serverUrl('/api/search'), {
-          params: { q: query.trim() },
+          params: { q: query.trim(), ...(family ? { family } : {}) },
           headers: new HttpHeaders({ Authorization: `Bearer ${token}` }),
         }),
       ),

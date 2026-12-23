@@ -160,7 +160,11 @@
       </section>
 
       @if (showResults()) {
-        <app-search-results [state]="search()" (opened)="openResult($event.group, $event.hit)" />
+        <app-search-results
+          [state]="search()"
+          [family]="family()"
+          (opened)="openResult($event.group, $event.hit)"
+        />
       }
 
       <section class="modules" aria-labelledby="modules-title" aria-live="polite">
