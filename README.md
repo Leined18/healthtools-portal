@@ -1,8 +1,8 @@
 # healthtools-portal
 
 Portal de **VitaTools**, la plataforma que reúne las familias HealthTools (salud) y HomeTools (hogar). Es la página
-principal: muestra una tarjeta por cada app registrada, agrupadas por familia, e inicia sesión con Auth0. Aplicación
-Angular standalone. Los repositorios y los identificadores internos conservan el nombre `healthtools`
+principal: da acceso a cada familia (`#healthtools`, `#hometools`), cuya página muestra sus apps, e inicia sesión con
+Auth0. Administración está en el menú de la cuenta. Aplicación Angular standalone. Los repositorios y los identificadores internos conservan el nombre `healthtools`
 ([ADR-007 del paraguas](https://github.com/Leined18/Health_Tools_JavaProyect/blob/main/docs/adr/0007-vitatools-familias.md)).
 
 ## Cómo encaja

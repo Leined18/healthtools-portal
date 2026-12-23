@@ -1,48 +1,21 @@
-// Una familia de la portada: título, tarjetas de cristal y su aviso.
+// Tarjetas de cristal de la portada y de cada familia.
 
-.family {
+.grid {
   display: grid;
-  align-content: start;
-  gap: var(--ht-space-4);
-}
-
-.family-heading {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--ht-space-1) var(--ht-space-3);
-  color: var(--ht-color-text-muted);
-
-  h3 {
-    margin: 0;
-    color: var(--ht-color-text);
-    font-size: var(--ht-text-2xl);
-  }
-}
-
-.family-notice {
-  max-width: 80ch;
-  margin: 0;
-  color: var(--ht-color-text-muted);
-  font-size: var(--ht-text-sm);
-}
-
-.module-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
   gap: var(--ht-space-4);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.module-card {
+.card {
   position: relative;
   display: grid;
   width: 100%;
+  height: 100%;
   min-height: 12rem;
-  grid-template-rows: auto 1fr auto;
-  align-content: start;
+  grid-template-rows: auto auto 1fr auto;
   gap: var(--ht-space-2);
   padding: var(--ht-space-5);
   color: var(--ht-color-text);
@@ -62,7 +35,7 @@
     box-shadow: 0 18px 50px rgb(124 92 214 / 35%);
     transform: translateY(-4px);
 
-    .module-go {
+    .go {
       color: var(--ht-color-text-on-accent);
       background: var(--ht-color-accent);
     }
@@ -74,11 +47,11 @@
 }
 
 // El primer resultado de una búsqueda es el que abre Enter.
-.module-match {
+.match {
   border-color: var(--ht-color-accent-strong);
 }
 
-.module-mark {
+.mark {
   display: grid;
   width: 3rem;
   height: 3rem;
@@ -91,22 +64,32 @@
   font-family: var(--ht-font-display);
   font-size: var(--ht-text-xl);
   font-weight: var(--ht-weight-bold);
+
+  svg {
+    width: 26px;
+    height: 26px;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 2;
+  }
 }
 
-.module-name {
+.name {
   font-family: var(--ht-font-display);
   font-size: var(--ht-text-xl);
   font-weight: var(--ht-weight-bold);
   letter-spacing: -0.02em;
 }
 
-.module-description {
+.description {
   max-width: 44ch;
   padding-right: var(--ht-space-7);
   color: var(--ht-color-text-muted);
 }
 
-.module-go {
+.go {
   position: absolute;
   right: var(--ht-space-4);
   bottom: var(--ht-space-4);
@@ -119,4 +102,28 @@
   transition:
     background-color var(--ht-duration-fast) var(--ht-ease),
     color var(--ht-duration-fast) var(--ht-ease);
+}
+
+.note {
+  color: var(--ht-color-text-muted);
+  font-size: var(--ht-text-sm);
+  font-weight: var(--ht-weight-semibold);
+}
+
+.large {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+
+  .card {
+    min-height: 16rem;
+    padding: var(--ht-space-6);
+  }
+
+  .name {
+    font-size: var(--ht-text-3xl);
+  }
+
+  .description {
+    max-width: 54ch;
+    font-size: var(--ht-text-lg);
+  }
 }

@@ -9,13 +9,16 @@
       @if (selectedModule(); as module) {
         <span class="topbar-divider" aria-hidden="true">/</span>
         <span class="current-module">{{ module.name }}</span>
+      } @else if (family(); as family) {
+        <span class="topbar-divider" aria-hidden="true">/</span>
+        <span class="current-module">{{ family.name }}</span>
       }
     </div>
 
     <div class="topbar-actions">
       @if (selectedModule(); as module) {
-        <button class="ghost-button" type="button" (click)="goHome()">
-          <span aria-hidden="true">←</span> Inicio
+        <button class="ghost-button" type="button" (click)="leaveModule()">
+          <span aria-hidden="true">←</span> {{ moduleFamily()?.name ?? 'Inicio' }}
         </button>
         @if (!native) {
           <a
@@ -27,6 +30,10 @@
             Abrir aparte <span aria-hidden="true">↗</span>
           </a>
         }
+      } @else if (family()) {
+        <button class="ghost-button" type="button" (click)="goHome()">
+          <span aria-hidden="true">←</span> Inicio
+        </button>
       }
       <button
         class="icon-button"
@@ -40,13 +47,13 @@
         </svg>
       </button>
       @if (authenticated()) {
-        <span
-          class="avatar"
-          [title]="profile()?.name || profile()?.email || 'Sesión iniciada'"
-          aria-hidden="true"
-          >{{ profileLoading() ? '·' : initials() || '·' }}</span
-        >
-        <button class="pill-button" type="button" (click)="logout()">Cerrar sesión</button>
+        <app-account-menu
+          [name]="profile()?.name || profile()?.email || null"
+          [initials]="profileLoading() ? '' : initials()"
+          [modules]="accountModules()"
+          (opened)="openModule($event)"
+          (logout)="logout()"
+        />
       } @else {
         <button class="accent-button" type="button" (click)="login()">Iniciar sesión</button>
       }
@@ -86,101 +93,122 @@
     <main id="contenido" class="launcher">
       <section class="hero">
         <div class="hero-copy">
-          <span class="eyebrow">Tus herramientas · un solo acceso</span>
-          <h1>
-            ¿Con qué trabajas<br />
-            <span class="glow-text">{{ greetingHighlight() }}</span>
-          </h1>
-          @if (!authenticated()) {
-            <p class="lead">
-              VitaTools reúne todos tus módulos en un mismo sitio. Inicia sesión para usarlos.
-            </p>
+          @if (family(); as family) {
+            <span class="eyebrow">VitaTools</span>
+            <h1>
+              <span class="glow-text">{{ family.name }}</span>
+            </h1>
+            <p class="lead">{{ family.description }}</p>
           } @else {
+            <span class="eyebrow">Tus herramientas · un solo acceso</span>
+            <h1>
+              ¿Con qué trabajas<br />
+              <span class="glow-text">{{ greetingHighlight() }}</span>
+            </h1>
             <p class="lead">
-              Busca un módulo o pulsa Enter para buscar en el contenido de HealthTools.
+              @if (authenticated()) {
+                Elige dónde entrar o busca directamente lo que necesitas.
+              } @else {
+                VitaTools es la puerta a todas tus herramientas. Inicia sesión para usarlas.
+              }
             </p>
           }
 
-          <form class="search" role="search" (submit)="submitSearch($event)">
-            <label class="ht-visually-hidden" for="module-search"
-              >Buscar un módulo o dentro de los módulos</label
-            >
-            <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true">
-              <circle cx="11" cy="11" r="7" />
-              <path d="m20 20-3.5-3.5" />
-            </svg>
-            <input
-              #searchInput
-              id="module-search"
-              type="search"
-              autocomplete="off"
-              maxlength="200"
-              [placeholder]="
-                authenticated() ? 'Busca un módulo o lo que necesitas' : 'Busca un módulo'
-              "
-              aria-describedby="search-hint"
-              [value]="query()"
-              (input)="onQuery($event)"
-              [disabled]="loading() || !!error()"
-            />
-            @if (query()) {
-              <button
-                class="clear-button"
-                type="button"
-                aria-label="Borrar búsqueda"
-                (click)="clearQuery(); searchInput.focus()"
+          @if (loading() || searchable()) {
+            <form class="search" role="search" (submit)="submitSearch($event)">
+              <label class="ht-visually-hidden" for="module-search"
+                >Buscar un módulo o dentro de los módulos</label
               >
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
-              </button>
-            }
-            <kbd id="search-hint" class="hide-small" aria-label="Atajo: Control más K">Ctrl K</kbd>
-          </form>
+              <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="11" cy="11" r="7" />
+                <path d="m20 20-3.5-3.5" />
+              </svg>
+              <input
+                #searchInput
+                id="module-search"
+                type="search"
+                autocomplete="off"
+                maxlength="200"
+                [placeholder]="
+                  contentSearch() ? 'Busca un módulo o lo que necesitas' : 'Busca un módulo'
+                "
+                aria-describedby="search-hint"
+                [value]="query()"
+                (input)="onQuery($event)"
+                [disabled]="loading() || !!error()"
+              />
+              @if (query()) {
+                <button
+                  class="clear-button"
+                  type="button"
+                  aria-label="Borrar búsqueda"
+                  (click)="clearQuery(); searchInput.focus()"
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M6 6l12 12M18 6 6 18" />
+                  </svg>
+                </button>
+              }
+              <kbd id="search-hint" class="hide-small" aria-label="Atajo: Control más K"
+                >Ctrl K</kbd
+              >
+            </form>
+          }
         </div>
 
         <app-sky-scene />
       </section>
 
-      @if (search().kind !== 'idle') {
+      @if (showResults()) {
         <app-search-results [state]="search()" (opened)="openResult($event.group, $event.hit)" />
       }
 
       <section class="modules" aria-labelledby="modules-title" aria-live="polite">
         <div class="modules-heading">
-          <span class="eyebrow-plain">Tu espacio</span>
-          <h2 id="modules-title">Tus <span class="glow-text">módulos</span></h2>
+          @if (family() || filtering()) {
+            <h2 id="modules-title">Módulos</h2>
+          } @else {
+            <h2 id="modules-title">Tus <span class="glow-text">espacios</span></h2>
+          }
         </div>
 
-        @if (loading()) {
+        @if (error()) {
+          <div class="inline-message" role="alert">
+            <span>{{ error() }}</span>
+            <button class="pill-button" type="button" (click)="loadModules()">Reintentar</button>
+          </div>
+        }
+
+        @if (!family() && !filtering()) {
+          <app-launch-cards [cards]="familyCards()" [large]="true" (opened)="openFamily($event)" />
+        } @else if (loading()) {
           <div class="loading-grid" aria-label="Cargando módulos">
             @for (placeholder of [1, 2, 3]; track placeholder) {
               <span class="module-loading" aria-hidden="true"></span>
             }
             <span class="ht-visually-hidden">Cargando módulos…</span>
           </div>
-        } @else if (error()) {
-          <div class="inline-message" role="alert">
-            <span>{{ error() }}</span>
-            <button class="pill-button" type="button" (click)="loadModules()">Reintentar</button>
-          </div>
-        } @else if (modules().length === 0) {
-          <p class="inline-message">
-            Aún no hay módulos instalados. Cuando se añadan, aparecerán aquí.
-          </p>
-        } @else if (filteredModules().length === 0) {
+        } @else if (visibleModules().length > 0) {
+          <app-launch-cards
+            [cards]="visibleModules()"
+            [highlighted]="enterTarget()"
+            (opened)="openModuleById($event)"
+          />
+        } @else if (filtering()) {
           <p class="inline-message">
             Ningún módulo coincide con «{{ query() }}».
-            <button class="link-button" type="button" (click)="query.set('')">Ver todos</button>
+            <button class="link-button" type="button" (click)="clearQuery()">
+              Borrar búsqueda
+            </button>
           </p>
-        } @else {
-          <div class="families">
-            @for (family of families(); track family.id) {
-              <app-family-section
-                [family]="family"
-                [highlighted]="enterTarget()"
-                (opened)="openModule($event)"
-              />
-            }
-          </div>
+        } @else if (!error()) {
+          <p class="inline-message">
+            {{ family()?.name }} aún no tiene módulos. El primero aparecerá aquí.
+          </p>
+        }
+
+        @if (family()?.notice; as notice) {
+          <p class="family-notice">{{ notice }}</p>
         }
       </section>
     </main>

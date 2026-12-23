@@ -162,19 +162,6 @@
   cursor: pointer;
 }
 
-.avatar {
-  display: grid;
-  width: 36px;
-  height: 36px;
-  flex: none;
-  place-items: center;
-  color: var(--ht-color-text);
-  background: var(--ht-color-primary-soft);
-  border-radius: 50%;
-  font-size: var(--ht-text-sm);
-  font-weight: var(--ht-weight-semibold);
-}
-
 // Avisos
 
 .notices {
@@ -396,11 +383,11 @@ kbd {
   }
 }
 
-// Las familias van en columnas mientras quepan; en el móvil, una debajo de otra.
-.families {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
-  gap: var(--ht-space-7) var(--ht-space-6);
+.family-notice {
+  max-width: 80ch;
+  margin: 0;
+  color: var(--ht-color-text-muted);
+  font-size: var(--ht-text-sm);
 }
 
 .loading-grid {
