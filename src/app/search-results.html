@@ -1,6 +1,6 @@
 <section class="results" aria-labelledby="results-title" aria-live="polite">
   <div class="results-heading">
-    <span class="eyebrow-plain">En tus módulos</span>
+    <span class="eyebrow-plain">En HealthTools</span>
     <h2 id="results-title">Lo que <span class="glow-text">encontramos</span></h2>
   </div>
 
@@ -11,7 +11,7 @@
 
   @if (state(); as state) {
     @if (state.kind === 'loading') {
-      <p class="inline-message" role="status">Buscando en tus módulos…</p>
+      <p class="inline-message" role="status">Buscando en HealthTools…</p>
     } @else if (state.kind === 'error') {
       <p class="inline-message" role="alert">{{ state.message }}</p>
     } @else if (state.kind === 'ready') {

@@ -4,7 +4,7 @@
   <header class="topbar">
     <div class="topbar-start">
       <a class="brand" href="/" (click)="$event.preventDefault(); goHome()"
-        >health<span class="glow-text">tools</span></a
+        >vita<span class="glow-text">tools</span></a
       >
       @if (selectedModule(); as module) {
         <span class="topbar-divider" aria-hidden="true">/</span>
@@ -57,7 +57,7 @@
     <div class="notices">
       @if (updateReady()) {
         <div class="notice notice-info" role="status">
-          <span>Hay una versión nueva de HealthTools.</span>
+          <span>Hay una versión nueva de VitaTools.</span>
           <button class="pill-button" type="button" (click)="reload()">Actualizar</button>
         </div>
       }
@@ -93,10 +93,12 @@
           </h1>
           @if (!authenticated()) {
             <p class="lead">
-              HealthTools reúne todos tus módulos en un mismo sitio. Inicia sesión para usarlos.
+              VitaTools reúne todos tus módulos en un mismo sitio. Inicia sesión para usarlos.
             </p>
           } @else {
-            <p class="lead">Busca un módulo o pulsa Enter para buscar dentro de todos.</p>
+            <p class="lead">
+              Busca un módulo o pulsa Enter para buscar en el contenido de HealthTools.
+            </p>
           }
 
           <form class="search" role="search" (submit)="submitSearch($event)">
@@ -149,9 +151,9 @@
         </div>
 
         @if (loading()) {
-          <div class="module-grid" aria-label="Cargando módulos">
+          <div class="loading-grid" aria-label="Cargando módulos">
             @for (placeholder of [1, 2, 3]; track placeholder) {
-              <span class="module-card module-loading" aria-hidden="true"></span>
+              <span class="module-loading" aria-hidden="true"></span>
             }
             <span class="ht-visually-hidden">Cargando módulos…</span>
           </div>
@@ -170,23 +172,15 @@
             <button class="link-button" type="button" (click)="query.set('')">Ver todos</button>
           </p>
         } @else {
-          <ul class="module-grid">
-            @for (module of filteredModules(); track module.id; let first = $first) {
-              <li>
-                <button
-                  class="module-card"
-                  [class.module-match]="first && query() && search().kind === 'idle'"
-                  type="button"
-                  (click)="openModule(module)"
-                >
-                  <span class="module-mark" aria-hidden="true">{{ module.name.charAt(0) }}</span>
-                  <span class="module-name">{{ module.name }}</span>
-                  <span class="module-description">{{ module.description }}</span>
-                  <span class="module-go" aria-hidden="true">→</span>
-                </button>
-              </li>
+          <div class="families">
+            @for (family of families(); track family.id) {
+              <app-family-section
+                [family]="family"
+                [highlighted]="enterTarget()"
+                (opened)="openModule($event)"
+              />
             }
-          </ul>
+          </div>
         }
       </section>
     </main>
@@ -194,11 +188,6 @@
     <footer class="page-footer">
       <span>Tus datos viajan y se guardan cifrados.</span>
       <span>Cada módulo funciona también como app propia.</span>
-      <p class="footer-disclaimer">
-        HealthTools es una herramienta de consulta para profesionales de terapias complementarias.
-        Su información es una ayuda complementaria, no un diagnóstico, y no sustituye la consulta
-        médica. Ante un problema de salud grave, acude siempre al médico.
-      </p>
     </footer>
   }
 </div>
