@@ -12,8 +12,9 @@ import {
 } from './authenticated-profile.service';
 import { EmbeddedAppBridge } from './embedded-app-bridge';
 import { ModuleCatalogItem, ModuleCatalogService } from './module-catalog.service';
-import { FamilySection } from './family-section';
-import { groupByFamily } from './module-families';
+import { AccountMenu } from './account-menu';
+import { LaunchCard, LaunchCards } from './launch-cards';
+import { groupByFamily, platformModules, searchModules } from './module-families';
 import {
   isSafeLink,
   MIN_QUERY_LENGTH,
@@ -26,7 +27,7 @@ import { NativeAuth } from './shell/native-auth.service';
 import { isNativeShell, isReloadShortcut, serverOrigin } from './shell/shell';
 
 @Component({
-  imports: [SkyScene, SearchResults, FamilySection],
+  imports: [SkyScene, SearchResults, LaunchCards, AccountMenu],
   selector: 'app-root',
   styleUrl: './app.component.scss',
   templateUrl: './app.component.html',
@@ -59,20 +60,48 @@ export class App implements OnInit {
   protected readonly updateReady = signal(false);
   /** Sin conexión, la PWA abre la interfaz, pero los datos siguen solo en el servidor. */
   protected readonly online = signal(navigator.onLine);
-  /** Texto del buscador de la portada: filtra los módulos por nombre, descripción, categoría y familia. */
+  /** Texto del buscador de la portada: filtra los módulos de la página. */
   protected readonly query = signal('');
-  protected readonly families = computed(() => {
-    // Con resultados del buscador a la vista, la lista de módulos se muestra entera.
-    const query = this.search().kind === 'idle' ? this.query() : '';
-    return groupByFamily(this.modules(), query);
-  });
-  /** Los mismos módulos en el orden en que se ven: Enter abre el primero. */
-  protected readonly filteredModules = computed(() =>
-    this.families().flatMap((family) => family.modules),
+  protected readonly families = computed(() => groupByFamily(this.modules()));
+  /** Página abierta: una familia, o null en la portada. */
+  private readonly familySlug = signal<string | null>(null);
+  protected readonly family = computed(
+    () => this.families().find((family) => family.slug === this.familySlug()) ?? null,
   );
+  /** De qué página viene el módulo abierto: a ella se vuelve. Administración vuelve a la portada. */
+  protected readonly moduleFamily = computed(() => {
+    const id = this.selectedModule()?.id;
+    return this.families().find((family) => family.modules.some((m) => m.id === id)) ?? null;
+  });
+  /** Administración y lo que sirva a toda la plataforma: en el menú de la cuenta. */
+  protected readonly accountModules = computed(() => platformModules(this.modules()));
+  /** El buscador de contenido solo mira en apps de salud: se ofrece en la portada y en HealthTools. */
+  protected readonly contentSearch = computed(
+    () => this.authenticated() && (this.family()?.id ?? 'health') === 'health',
+  );
+  protected readonly showResults = computed(
+    () => this.contentSearch() && this.search().kind !== 'idle',
+  );
+  protected readonly filtering = computed(() => !!this.query().trim() && !this.showResults());
+  /** Módulos de la página: los de la familia abierta o, al buscar en la portada, los de todas. */
+  protected readonly visibleModules = computed(() => {
+    const family = this.family();
+    return searchModules(family ? [family] : this.families(), this.filtering() ? this.query() : '');
+  });
   /** Módulo que abriría Enter mientras se filtra. */
   protected readonly enterTarget = computed(() =>
-    this.query() && this.search().kind === 'idle' ? (this.filteredModules()[0]?.id ?? null) : null,
+    this.filtering() ? (this.visibleModules()[0]?.id ?? null) : null,
+  );
+  /** Una familia sin módulos no tiene nada que buscar. */
+  protected readonly searchable = computed(() => this.family()?.modules.length !== 0);
+  protected readonly familyCards = computed<LaunchCard[]>(() =>
+    this.families().map(({ slug, name, description, icon, modules }) => ({
+      id: slug,
+      name,
+      description,
+      icon,
+      note: this.loading() || this.error() ? undefined : moduleCount(modules.length),
+    })),
   );
   /** Nombre de pila para el saludo; nunca el correo. */
   protected readonly firstName = computed(() => {
@@ -134,18 +163,18 @@ export class App implements OnInit {
       window.removeEventListener('offline', onOffline);
     });
 
-    // Ctrl/Cmd+K lleva al buscador desde cualquier sitio del portal.
+    // Ctrl/Cmd+K lleva al buscador de la página desde cualquier sitio del portal.
     const onSearchShortcut = (event: KeyboardEvent) => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
-        this.goHome();
+        this.leaveModule();
         setTimeout(() => document.getElementById('module-search')?.focus());
       }
     };
     // Atrás/adelante del navegador abre y cierra módulos, igual que en una web normal.
     const onPopState = () => {
       this.selectedEntry.set('');
-      this.selectedModule.set(this.moduleFromHash());
+      this.syncWithHash();
     };
     window.addEventListener('keydown', onSearchShortcut);
     window.addEventListener('popstate', onPopState);
@@ -183,6 +212,7 @@ export class App implements OnInit {
   }
 
   ngOnInit(): void {
+    this.syncWithHash();
     this.loadModules();
     this.auth.isAuthenticated$
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -241,8 +271,8 @@ export class App implements OnInit {
     this.catalog.getModules().subscribe({
       next: (modules) => {
         this.modules.set(modules);
-        // Al recargar dentro de un módulo se vuelve a ese módulo, no a la portada.
-        this.selectedModule.set(this.moduleFromHash());
+        // Al recargar dentro de un módulo o de una familia se vuelve ahí, no a la portada.
+        this.syncWithHash();
         this.loading.set(false);
       },
       error: () => {
@@ -254,7 +284,7 @@ export class App implements OnInit {
 
   protected openModule(module: ModuleCatalogItem, entry = ''): void {
     if (this.selectedModule()?.id !== module.id) {
-      history.pushState(null, '', `#${encodeURIComponent(module.id)}`);
+      this.navigate(module.id);
     }
     this.selectedEntry.set(entry);
     this.selectedModule.set(module);
@@ -268,27 +298,59 @@ export class App implements OnInit {
     }
   }
 
-  protected goHome(): void {
-    if (this.selectedModule()) {
-      history.pushState(null, '', location.pathname + location.search);
-      this.selectedModule.set(null);
+  protected openModuleById(id: string): void {
+    const module = this.modules().find((m) => m.id === id);
+    if (module) {
+      this.openModule(module);
     }
   }
 
+  protected openFamily(slug: string): void {
+    this.clearQuery();
+    this.navigate(slug);
+    this.selectedModule.set(null);
+    this.familySlug.set(slug);
+    window.scrollTo(0, 0);
+  }
+
+  /** Vuelve de un módulo a la página de su familia (o a la portada) sin perder la búsqueda. */
+  protected leaveModule(): void {
+    if (this.selectedModule()) {
+      const slug = this.moduleFamily()?.slug ?? null;
+      this.navigate(slug);
+      this.selectedModule.set(null);
+      this.familySlug.set(slug);
+    }
+  }
+
+  protected goHome(): void {
+    if (this.selectedModule() || this.family()) {
+      this.clearQuery();
+      this.navigate(null);
+      this.selectedModule.set(null);
+      this.familySlug.set(null);
+    }
+  }
+
+  private navigate(place: string | null): void {
+    const url = place ? `#${encodeURIComponent(place)}` : location.pathname + location.search;
+    history.pushState(null, '', url);
+  }
+
   /**
-   * Enter en el buscador: con la sesión iniciada busca en el contenido de todos los módulos; sin sesión
-   * abre el primer módulo que coincide.
+   * Enter en el buscador: con la sesión iniciada busca en el contenido de HealthTools; sin sesión, o en otra
+   * familia, abre el primer módulo que coincide.
    */
   protected submitSearch(event: Event): void {
     event.preventDefault();
     const query = this.query().trim();
-    if (this.authenticated() && query.length >= MIN_QUERY_LENGTH) {
+    if (this.contentSearch() && query.length >= MIN_QUERY_LENGTH) {
       this.runSearch(query);
       return;
     }
-    const first = this.filteredModules()[0];
-    if (first) {
-      this.openModule(first);
+    const target = this.enterTarget();
+    if (target) {
+      this.openModuleById(target);
     }
   }
 
@@ -321,8 +383,22 @@ export class App implements OnInit {
       });
   }
 
-  private moduleFromHash(): ModuleCatalogItem | null {
-    const id = decodeURIComponent(location.hash.slice(1));
-    return (id && this.modules().find((module) => module.id === id)) || null;
+  /** La dirección manda: `#biomagnetismo` abre el módulo y `#healthtools`, la página de la familia. */
+  private syncWithHash(): void {
+    const place = placeFromHash(location.hash);
+    this.selectedModule.set(this.modules().find((module) => module.id === place) ?? null);
+    this.familySlug.set(place);
   }
+}
+
+function placeFromHash(hash: string): string | null {
+  try {
+    return decodeURIComponent(hash.slice(1)) || null;
+  } catch {
+    return null;
+  }
+}
+
+function moduleCount(count: number): string {
+  return count === 0 ? 'Próximamente' : count === 1 ? '1 módulo' : `${count} módulos`;
 }

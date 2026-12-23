@@ -1,5 +1,5 @@
 import { ModuleCatalogItem } from './module-catalog.service';
-import { groupByFamily } from './module-families';
+import { groupByFamily, platformModules, searchModules } from './module-families';
 
 const app = (id: string, family?: string | null): ModuleCatalogItem => ({
   id,
@@ -18,35 +18,43 @@ const catalog = [
   app('nutricion', 'health'),
 ];
 
-const summary = (families: ReturnType<typeof groupByFamily>) =>
-  families.map((family) => [family.id, family.modules.map((module) => module.id)]);
+const ids = (modules: ModuleCatalogItem[]) => modules.map((module) => module.id);
+const summary = (modules: ModuleCatalogItem[]) =>
+  groupByFamily(modules).map((family) => [family.slug, ids(family.modules)]);
 
-describe('groupByFamily', () => {
-  it('ordena las familias: salud, hogar y plataforma', () => {
-    expect(summary(groupByFamily(catalog))).toEqual([
-      ['health', ['biomagnetismo', 'nutricion']],
-      ['home', ['almacen']],
-      ['platform', ['admin']],
+describe('familias de VitaTools', () => {
+  it('la portada da acceso a HealthTools y HomeTools, sin Administración', () => {
+    expect(summary(catalog)).toEqual([
+      ['healthtools', ['biomagnetismo', 'nutricion']],
+      ['hometools', ['almacen']],
     ]);
   });
 
-  it('no muestra familias vacías', () => {
-    expect(summary(groupByFamily([app('admin', 'platform')]))).toEqual([['platform', ['admin']]]);
-    expect(groupByFamily([])).toEqual([]);
+  it('los dos accesos se ven aunque no tengan módulos', () => {
+    expect(summary([])).toEqual([
+      ['healthtools', []],
+      ['hometools', []],
+    ]);
   });
 
-  it('una app sin familia o con una desconocida se sigue viendo, al final', () => {
-    const families = groupByFamily([app('vieja'), app('nula', null), app('rara', 'x'), ...catalog]);
-    expect(summary(families).at(-1)).toEqual(['other', ['vieja', 'nula', 'rara']]);
+  it('una app sin familia o con una desconocida no desaparece', () => {
+    const modules = [app('vieja'), app('nula', null), app('rara', 'x'), ...catalog];
+    expect(summary(modules).at(-1)).toEqual(['otros-modulos', ['vieja', 'nula', 'rara']]);
   });
 
-  it('filtra por módulo y por nombre de familia', () => {
-    expect(summary(groupByFamily(catalog, 'nutri'))).toEqual([['health', ['nutricion']]]);
-    expect(summary(groupByFamily(catalog, 'hometools'))).toEqual([['home', ['almacen']]]);
-    expect(groupByFamily(catalog, 'zzz')).toEqual([]);
+  it('Administración sale solo en el menú de la cuenta', () => {
+    expect(ids(platformModules(catalog))).toEqual(['admin']);
   });
 
-  it('el aviso médico va solo con la familia de salud', () => {
+  it('busca por módulo y por nombre de familia', () => {
+    const families = groupByFamily(catalog);
+    expect(ids(searchModules(families, 'nutri'))).toEqual(['nutricion']);
+    expect(ids(searchModules(families, 'hometools'))).toEqual(['almacen']);
+    expect(searchModules(families, 'zzz')).toEqual([]);
+    expect(searchModules(families.slice(1), 'nutri')).toEqual([]);
+  });
+
+  it('solo HealthTools lleva el aviso médico', () => {
     const withNotice = groupByFamily(catalog).filter((family) => family.notice);
     expect(withNotice.map((family) => family.id)).toEqual(['health']);
     expect(withNotice[0].notice).toContain('acude siempre al médico');

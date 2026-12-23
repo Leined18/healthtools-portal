@@ -1,0 +1,83 @@
+// Menú de la cuenta, en la barra superior. El fondo es opaco: se lee igual sobre la portada y sobre un módulo.
+
+:host {
+  position: relative;
+}
+
+button {
+  color: var(--ht-color-text);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.trigger {
+  display: flex;
+  min-height: var(--ht-target-min);
+  align-items: center;
+  gap: var(--ht-space-2);
+  padding: var(--ht-space-1) var(--ht-space-2);
+  border-radius: var(--ht-radius-full);
+
+  &:hover,
+  &[aria-expanded='true'] {
+    background: var(--ht-color-surface-muted);
+  }
+
+  svg {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 2;
+  }
+}
+
+.avatar {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  place-items: center;
+  background: var(--ht-color-primary-soft);
+  border-radius: 50%;
+  font-size: var(--ht-text-sm);
+  font-weight: var(--ht-weight-semibold);
+}
+
+.menu {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + var(--ht-space-2));
+  right: 0;
+  display: grid;
+  min-width: 15rem;
+  padding: var(--ht-space-2);
+  background: var(--ht-color-surface);
+  border: 1px solid var(--ht-color-border);
+  border-radius: var(--ht-radius-md);
+  box-shadow: var(--ht-shadow-lg);
+
+  button {
+    min-height: var(--ht-target-min);
+    padding: 0 var(--ht-space-3);
+    border-radius: var(--ht-radius-sm);
+    font-weight: var(--ht-weight-semibold);
+    text-align: left;
+
+    &:hover {
+      background: var(--ht-color-surface-muted);
+    }
+  }
+}
+
+.who {
+  margin: 0;
+  padding: var(--ht-space-2) var(--ht-space-3);
+  overflow: hidden;
+  color: var(--ht-color-text-muted);
+  font-size: var(--ht-text-sm);
+  text-overflow: ellipsis;
+}
