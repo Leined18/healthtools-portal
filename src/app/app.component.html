@@ -194,7 +194,7 @@
           </div>
         } @else if (visibleModules().length > 0) {
           <app-launch-cards
-            [cards]="visibleModules()"
+            [cards]="moduleCards()"
             [highlighted]="enterTarget()"
             (opened)="openModuleById($event)"
           />
@@ -218,7 +218,7 @@
     </main>
 
     <footer class="page-footer">
-      <span>Tus datos viajan y se guardan cifrados.</span>
+      <span>Tus datos viajan cifrados y se quedan en el servidor.</span>
       <span>Cada módulo funciona también como app propia.</span>
     </footer>
   }
