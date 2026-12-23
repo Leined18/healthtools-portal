@@ -1,0 +1,26 @@
+<section class="family" [attr.aria-labelledby]="'family-' + family().id">
+  <div class="family-heading">
+    <h3 [id]="'family-' + family().id">{{ family().name }}</h3>
+    <span>{{ family().tagline }}</span>
+  </div>
+  <ul class="module-grid">
+    @for (module of family().modules; track module.id) {
+      <li>
+        <button
+          class="module-card"
+          [class.module-match]="module.id === highlighted()"
+          type="button"
+          (click)="opened.emit(module)"
+        >
+          <span class="module-mark" aria-hidden="true">{{ module.name.charAt(0) }}</span>
+          <span class="module-name">{{ module.name }}</span>
+          <span class="module-description">{{ module.description }}</span>
+          <span class="module-go" aria-hidden="true">→</span>
+        </button>
+      </li>
+    }
+  </ul>
+  @if (family().notice; as notice) {
+    <p class="family-notice">{{ notice }}</p>
+  }
+</section>

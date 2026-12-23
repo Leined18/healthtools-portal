@@ -1,4 +1,4 @@
-//! Health Tools de escritorio: una ventana con el portal empaquetado (ADR-004 del repo paraguas).
+//! VitaTools de escritorio: una ventana con el portal empaquetado (ADR-004 del repo paraguas).
 //!
 //! - `single-instance` (va primero): si el sistema abre la app con un enlace profundo y ya había una ventana,
 //!   el enlace se entrega a esa ventana en vez de abrir otra.
@@ -40,5 +40,5 @@ pub fn run() {
             Ok(())
         })
         .run(tauri::generate_context!())
-        .expect("no se pudo arrancar Health Tools");
+        .expect("no se pudo arrancar VitaTools");
 }

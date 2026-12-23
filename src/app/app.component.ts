@@ -12,7 +12,8 @@ import {
 } from './authenticated-profile.service';
 import { EmbeddedAppBridge } from './embedded-app-bridge';
 import { ModuleCatalogItem, ModuleCatalogService } from './module-catalog.service';
-import { matchesQuery } from './module-search';
+import { FamilySection } from './family-section';
+import { groupByFamily } from './module-families';
 import {
   isSafeLink,
   MIN_QUERY_LENGTH,
@@ -25,7 +26,7 @@ import { NativeAuth } from './shell/native-auth.service';
 import { isNativeShell, isReloadShortcut, serverOrigin } from './shell/shell';
 
 @Component({
-  imports: [SkyScene, SearchResults],
+  imports: [SkyScene, SearchResults, FamilySection],
   selector: 'app-root',
   styleUrl: './app.component.scss',
   templateUrl: './app.component.html',
@@ -58,13 +59,21 @@ export class App implements OnInit {
   protected readonly updateReady = signal(false);
   /** Sin conexión, la PWA abre la interfaz, pero los datos siguen solo en el servidor. */
   protected readonly online = signal(navigator.onLine);
-  /** Texto del buscador de la portada: filtra los módulos por nombre, descripción y categoría. */
+  /** Texto del buscador de la portada: filtra los módulos por nombre, descripción, categoría y familia. */
   protected readonly query = signal('');
-  protected readonly filteredModules = computed(() => {
+  protected readonly families = computed(() => {
     // Con resultados del buscador a la vista, la lista de módulos se muestra entera.
     const query = this.search().kind === 'idle' ? this.query() : '';
-    return this.modules().filter((module) => matchesQuery(module, query));
+    return groupByFamily(this.modules(), query);
   });
+  /** Los mismos módulos en el orden en que se ven: Enter abre el primero. */
+  protected readonly filteredModules = computed(() =>
+    this.families().flatMap((family) => family.modules),
+  );
+  /** Módulo que abriría Enter mientras se filtra. */
+  protected readonly enterTarget = computed(() =>
+    this.query() && this.search().kind === 'idle' ? (this.filteredModules()[0]?.id ?? null) : null,
+  );
   /** Nombre de pila para el saludo; nunca el correo. */
   protected readonly firstName = computed(() => {
     const name = this.profile()?.name?.trim();
@@ -221,9 +230,7 @@ export class App implements OnInit {
         error: () => {
           this.profile.set(null);
           this.profileLoading.set(false);
-          this.authError.set(
-            'Se inició sesión, pero no se pudo validar el perfil con Health Tools.',
-          );
+          this.authError.set('Se inició sesión, pero no se pudo validar el perfil con VitaTools.');
         },
       });
   }

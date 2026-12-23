@@ -10,6 +10,8 @@ export interface ModuleCatalogItem {
   category: string;
   basePath: string;
   uiPath: string;
+  /** Familia de VitaTools: 'health', 'home' o 'platform' (ADR-007). Las apps antiguas no la mandan. */
+  family?: string | null;
   /** El módulo responde al buscador universal (ADR-006). */
   search?: boolean;
 }
