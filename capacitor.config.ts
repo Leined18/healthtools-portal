@@ -6,7 +6,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
  */
 const config: CapacitorConfig = {
   appId: 'io.github.leined18.healthtools',
-  appName: 'Health Tools',
+  appName: 'VitaTools',
   webDir: 'dist',
   android: {
     // Nada de contenido http dentro de una página https (salvo localhost, que el navegador ya trata como seguro).

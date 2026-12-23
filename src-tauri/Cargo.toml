@@ -1,8 +1,8 @@
 [package]
 name = "healthtools"
 version = "0.1.0"
-description = "Health Tools para escritorio (Tauri): el portal empaquetado que habla con el servidor"
-authors = ["Health Tools"]
+description = "VitaTools para escritorio (Tauri): el portal empaquetado que habla con el servidor"
+authors = ["VitaTools"]
 license = "UNLICENSED"
 repository = "https://github.com/Leined18/healthtools-portal"
 edition = "2024"

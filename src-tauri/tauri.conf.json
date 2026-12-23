@@ -1,6 +1,6 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
-  "productName": "Health Tools",
+  "productName": "VitaTools",
   "version": "0.1.0",
   "identifier": "io.github.leined18.healthtools",
   "build": {
@@ -13,7 +13,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Health Tools",
+        "title": "VitaTools",
         "width": 1280,
         "height": 820,
         "minWidth": 360,
@@ -47,16 +47,21 @@
   "bundle": {
     "active": true,
     "targets": "all",
-    "category": "Medical",
-    "shortDescription": "Plataforma de herramientas de salud",
-    "longDescription": "Acceso a las herramientas de Health Tools. Los datos se quedan en el servidor, no en este equipo.",
-    "copyright": "Health Tools",
+    "category": "Productivity",
+    "shortDescription": "Todas tus herramientas en un solo sitio",
+    "longDescription": "Acceso a las herramientas de VitaTools. Los datos se quedan en el servidor, no en este equipo.",
+    "copyright": "VitaTools",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
       "icons/128x128@2x.png",
       "icons/icon.icns",
       "icons/icon.ico"
-    ]
+    ],
+    "windows": {
+      "wix": {
+        "upgradeCode": "79c2775a-3417-57d5-a706-737998737d71"
+      }
+    }
   }
 }

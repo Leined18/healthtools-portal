@@ -1,8 +1,9 @@
 # healthtools-portal
 
-Portal de [HealthTools](https://github.com/Leined18/Health_Tools_JavaProyect): la página principal que muestra
-una tarjeta por cada módulo o app registrada e inicia sesión con Auth0.
-Aplicación Angular standalone con Bootstrap.
+Portal de **VitaTools**, la plataforma que reúne las familias HealthTools (salud) y HomeTools (hogar). Es la página
+principal: muestra una tarjeta por cada app registrada, agrupadas por familia, e inicia sesión con Auth0. Aplicación
+Angular standalone. Los repositorios y los identificadores internos conservan el nombre `healthtools`
+([ADR-007 del paraguas](https://github.com/Leined18/Health_Tools_JavaProyect/blob/main/docs/adr/0007-vitatools-familias.md)).
 
 ## Cómo encaja
 
@@ -13,7 +14,7 @@ del usuario a `/apps/admin/api/v1/me` (app de Administración). Todo va por ruta
 | Ruta | Destino |
 |---|---|
 | `/api/modules` | catálogo, armado por el gateway con el `/manifest` de cada app |
-| `/api/search?q=` | buscador universal (ADR-006): Enter en la portada, con sesión, busca dentro de todos los módulos |
+| `/api/search?q=` | buscador universal (ADR-006): Enter en la portada, con sesión, busca dentro de los módulos de salud |
 | `/apps/<app>/**` | cada app (biomagnetismo, admin...) |
 | resto | este portal |
 
@@ -35,7 +36,7 @@ como callback y logout URL, y `http://localhost:4200` y `http://localhost:8080` 
 
 ## Instalar como aplicación (PWA)
 
-El portal se puede instalar desde Chrome, Edge o Android ("Instalar Health Tools") y desde Safari en iPhone
+El portal se puede instalar desde Chrome, Edge o Android ("Instalar VitaTools") y desde Safari en iPhone
 ("Añadir a pantalla de inicio"). El service worker (`ngsw-config.json`) solo guarda la interfaz: HTML, CSS, JS e
 iconos. **Nunca guarda respuestas de la API** ni datos de pacientes, y no intercepta `/apps/**` ni `/api/**`. Siempre pide la página al servidor y solo usa la copia guardada sin conexión, para que una versión nueva se vea al recargar. Sin conexión se abre la interfaz con un aviso. Cuando hay una versión nueva, se ofrece
 "Actualizar" en vez de recargar por sorpresa. Solo se activa en la build de producción (`npm run build`).
@@ -51,6 +52,8 @@ publicar otra versión del escritorio. Diseño en el ADR-004 del repo paraguas.
 - **Login:** se abre en el navegador del sistema y vuelve a la app por el esquema
   `io.github.leined18.healthtools://callback`, con la aplicación *Native* de Auth0 (`nativeClientId` en
   `src/app/auth.config.ts`). La sesión se mantiene con refresh tokens rotatorios.
+- **Actualizar desde «Health Tools»:** el MSI fija `upgradeCode`, así que VitaTools sustituye a la versión anterior
+  en vez de instalarse al lado (es el código que Tauri calculaba para «Health Tools»; no lo cambies). El instalador `-setup.exe` no puede hacerlo: desinstala antes «Health Tools».
 - **Permisos mínimos** (`src-tauri/capabilities/default.json`): recibir enlaces profundos y abrir URLs de
   Auth0 en el navegador. Nada de acceso a ficheros ni a la shell.
 - **Sin datos en el equipo:** la app no guarda respuestas de la API; solo la sesión de Auth0.
