@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ModuleFamily } from './module-families';
 import { SearchGroup, SearchHit, SearchResponse } from './universal-search.service';
 
 export type SearchState =
@@ -8,8 +9,8 @@ export type SearchState =
   | { kind: 'error'; message: string };
 
 /**
- * Resultados del buscador universal, agrupados por módulo. Siempre recuerda que es una ayuda
- * complementaria para profesionales, no un diagnóstico.
+ * Resultados del buscador universal, agrupados por módulo. Siempre que pueda haber contenido de salud
+ * recuerda que es una ayuda complementaria para profesionales, no un diagnóstico.
  */
 @Component({
   selector: 'app-search-results',
@@ -19,5 +20,7 @@ export type SearchState =
 })
 export class SearchResults {
   readonly state = input.required<SearchState>();
+  /** Familia en la que se busca; null, en todas. */
+  readonly family = input<ModuleFamily | null>(null);
   readonly opened = output<{ group: SearchGroup; hit: SearchHit }>();
 }

@@ -75,9 +75,9 @@ export class App implements OnInit {
   });
   /** Administración y lo que sirva a toda la plataforma: en el menú de la cuenta. */
   protected readonly accountModules = computed(() => platformModules(this.modules()));
-  /** El buscador de contenido solo mira en apps de salud: se ofrece en la portada y en HealthTools. */
+  /** Buscar dentro de los módulos: en todos desde la portada; en su familia, desde su página. */
   protected readonly contentSearch = computed(
-    () => this.authenticated() && (this.family()?.id ?? 'health') === 'health',
+    () => this.authenticated() && this.family()?.id !== 'other',
   );
   protected readonly showResults = computed(
     () => this.contentSearch() && this.search().kind !== 'idle',
@@ -368,7 +368,7 @@ export class App implements OnInit {
   private runSearch(query: string): void {
     this.search.set({ kind: 'loading', query });
     this.universalSearch
-      .search(query)
+      .search(query, this.family()?.id)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (response) => this.search.set({ kind: 'ready', response }),
