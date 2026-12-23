@@ -15,6 +15,7 @@ import { ModuleCatalogItem, ModuleCatalogService } from './module-catalog.servic
 import { AccountMenu } from './account-menu';
 import { LaunchCard, LaunchCards } from './launch-cards';
 import { groupByFamily, platformModules, searchModules } from './module-families';
+import { moduleCard } from './module-icons';
 import {
   isSafeLink,
   MIN_QUERY_LENGTH,
@@ -88,6 +89,7 @@ export class App implements OnInit {
     const family = this.family();
     return searchModules(family ? [family] : this.families(), this.filtering() ? this.query() : '');
   });
+  protected readonly moduleCards = computed(() => this.visibleModules().map(moduleCard));
   /** Módulo que abriría Enter mientras se filtra. */
   protected readonly enterTarget = computed(() =>
     this.filtering() ? (this.visibleModules()[0]?.id ?? null) : null,
@@ -338,8 +340,8 @@ export class App implements OnInit {
   }
 
   /**
-   * Enter en el buscador: con la sesión iniciada busca en el contenido de HealthTools; sin sesión, o en otra
-   * familia, abre el primer módulo que coincide.
+   * Enter en el buscador: con la sesión iniciada busca en el contenido de los módulos de todas las
+   * familias (o de la que se está viendo); sin sesión, abre el primer módulo que coincide.
    */
   protected submitSearch(event: Event): void {
     event.preventDefault();

@@ -7,6 +7,8 @@ export interface ModuleCatalogItem {
   id: string;
   name: string;
   description: string;
+  /** Nombre de un icono del portal (ver module-icons.ts). */
+  icon?: string;
   category: string;
   basePath: string;
   uiPath: string;
