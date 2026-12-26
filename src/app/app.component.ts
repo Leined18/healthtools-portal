@@ -1,10 +1,20 @@
-import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  OnInit,
+  computed,
+  effect,
+  inject,
+  linkedSignal,
+  signal,
+  untracked,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthService } from '@auth0/auth0-angular';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { SwUpdate } from '@angular/service-worker';
 import { HttpErrorResponse } from '@angular/common/http';
-import { filter } from 'rxjs';
+import { filter, Subscription } from 'rxjs';
 import { SearchResults, SearchState } from './search-results';
 import {
   AuthenticatedProfileService,
@@ -48,8 +58,15 @@ export class App implements OnInit {
   protected readonly selectedModule = signal<ModuleCatalogItem | null>(null);
   /** Ficha que se abre dentro del módulo, p. ej. «#par/…» desde un resultado del buscador. */
   private readonly selectedEntry = signal('');
+  /** El módulo abierto ya se ve; hasta entonces, un aviso en vez de un hueco en blanco. */
+  protected readonly moduleReady = linkedSignal({
+    source: () => this.selectedModule()?.id,
+    computation: () => false,
+  });
   /** Resultados del buscador universal (Enter en la portada con la sesión iniciada). */
   protected readonly search = signal<SearchState>({ kind: 'idle' });
+  /** Búsqueda en curso: escribir, borrar o cambiar de página la cancela. */
+  private searching: Subscription | null = null;
   protected readonly minQueryLength = MIN_QUERY_LENGTH;
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
@@ -147,6 +164,23 @@ export class App implements OnInit {
   });
 
   constructor() {
+    // La pestaña y el historial dicen dónde estás.
+    effect(() => {
+      const place = this.selectedModule()?.name ?? this.family()?.name;
+      document.title = place ? `${place} | VitaTools` : 'VitaTools';
+    });
+
+    // En «Mi cuenta» se cambia el nombre: al salir de Administración se vuelve a leer.
+    let openPlatformModule: string | null = null;
+    effect(() => {
+      const id = this.selectedModule()?.id ?? null;
+      const accountModules = untracked(this.accountModules);
+      if (openPlatformModule && openPlatformModule !== id) {
+        untracked(() => this.refreshProfile());
+      }
+      openPlatformModule = accountModules.some((module) => module.id === id) ? id : null;
+    });
+
     // Las apps abiertas en el iframe usan la sesión del portal: sin login propio ni ventanas emergentes.
     inject(EmbeddedAppBridge).start(() => this.login());
     this.nativeAuth.start(() =>
@@ -209,6 +243,11 @@ export class App implements OnInit {
     }
   }
 
+  /** Sin tocar la dirección: aquí el hash dice qué módulo o familia está abierto. */
+  protected skipToContent(): void {
+    document.getElementById('contenido')?.focus();
+  }
+
   protected reload(): void {
     document.location.reload();
   }
@@ -265,6 +304,17 @@ export class App implements OnInit {
           this.authError.set('Se inició sesión, pero no se pudo validar el perfil con VitaTools.');
         },
       });
+  }
+
+  /** Relee el perfil sin avisos: si falla, se queda el que ya se ve. */
+  private refreshProfile(): void {
+    if (!this.authenticated()) {
+      return;
+    }
+    this.profileService
+      .getCurrentProfile()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({ next: (profile) => this.profile.set(profile), error: () => undefined });
   }
 
   protected loadModules(): void {
@@ -359,17 +409,23 @@ export class App implements OnInit {
   protected onQuery(event: Event): void {
     this.query.set((event.target as HTMLInputElement).value);
     // Al escribir de nuevo se vuelve a filtrar módulos; Enter repite la búsqueda en su contenido.
-    this.search.set({ kind: 'idle' });
+    this.stopSearch();
   }
 
   protected clearQuery(): void {
     this.query.set('');
+    this.stopSearch();
+  }
+
+  private stopSearch(): void {
+    this.searching?.unsubscribe();
     this.search.set({ kind: 'idle' });
   }
 
   private runSearch(query: string): void {
+    this.searching?.unsubscribe();
     this.search.set({ kind: 'loading', query });
-    this.universalSearch
+    this.searching = this.universalSearch
       .search(query, this.family()?.id)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
@@ -388,7 +444,11 @@ export class App implements OnInit {
   /** La dirección manda: `#biomagnetismo` abre el módulo y `#healthtools`, la página de la familia. */
   private syncWithHash(): void {
     const place = placeFromHash(location.hash);
-    this.selectedModule.set(this.modules().find((module) => module.id === place) ?? null);
+    const module = this.modules().find(({ id }) => id === place) ?? null;
+    // Al volver la conexión se relee el catálogo: el módulo ya abierto no se recarga (se perdería lo escrito).
+    if (module?.id !== this.selectedModule()?.id) {
+      this.selectedModule.set(module);
+    }
     this.familySlug.set(place);
   }
 }
