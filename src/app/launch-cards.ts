@@ -37,6 +37,11 @@ export interface LaunchCard {
             @if (card.note) {
               <span class="note">{{ card.note }}</span>
             }
+            @if (large() && cards().length === 1 && card.icon) {
+              <svg class="watermark" viewBox="0 0 24 24" aria-hidden="true">
+                <path [attr.d]="card.icon" />
+              </svg>
+            }
             <span class="go" aria-hidden="true">→</span>
           </button>
         </li>

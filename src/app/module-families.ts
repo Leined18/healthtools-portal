@@ -12,6 +12,8 @@ export interface ModuleFamily {
   icon?: string;
   /** Aviso fijo de la familia (ADR-006: el de salud se muestra siempre en su página). */
   notice?: string;
+  /** Su página tiene paisaje (family-scene) y colores propios (styles.scss). */
+  landscape?: boolean;
   modules: ModuleCatalogItem[];
 }
 
@@ -25,6 +27,7 @@ const FAMILIES: readonly FamilyInfo[] = [
     name: 'HealthTools',
     description: 'Herramientas de salud y bienestar para profesionales.',
     icon: 'M20.8 5.6a5.5 5.5 0 0 0-7.8 0L12 6.6l-1-1a5.5 5.5 0 0 0-7.8 7.8L12 22l8.8-8.6a5.5 5.5 0 0 0 0-7.8z',
+    landscape: true,
     notice:
       'HealthTools es una herramienta de consulta para profesionales de terapias complementarias. ' +
       'Su información es una ayuda complementaria, no un diagnóstico, y no sustituye la consulta ' +
@@ -36,6 +39,7 @@ const FAMILIES: readonly FamilyInfo[] = [
     name: 'HomeTools',
     description: 'Herramientas para organizar tu casa o tu pequeña empresa.',
     icon: 'M3 11 12 3l9 8M5 9.5V21h14V9.5M10 21v-6h4v6',
+    landscape: true,
   },
 ];
 
