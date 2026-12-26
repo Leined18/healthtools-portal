@@ -119,7 +119,7 @@
   }
 
   .name {
-    font-size: var(--ht-text-3xl);
+    font-size: clamp(1.5rem, 1rem + 3vw, var(--ht-text-3xl));
   }
 
   .description {

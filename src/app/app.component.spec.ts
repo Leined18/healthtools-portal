@@ -1,0 +1,86 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { SwUpdate } from '@angular/service-worker';
+import { AuthService } from '@auth0/auth0-angular';
+import { of, Subject } from 'rxjs';
+import { App } from './app.component';
+import { AuthenticatedProfileService } from './authenticated-profile.service';
+import { EmbeddedAppBridge } from './embedded-app-bridge';
+import { ModuleCatalogItem, ModuleCatalogService } from './module-catalog.service';
+import { NativeAuth } from './shell/native-auth.service';
+import { SearchResponse, UniversalSearchService } from './universal-search.service';
+
+const MODULES = [
+  { id: 'notas', name: 'Notas', description: '', uiPath: '/apps/notas/', family: 'health' },
+  { id: 'cuentas', name: 'Cuentas', description: '', uiPath: '/apps/cuentas/', family: 'platform' },
+] as ModuleCatalogItem[];
+
+describe('App', () => {
+  const search = vi.fn();
+  const getCurrentProfile = vi.fn();
+  let fixture: ComponentFixture<App>;
+  let app: App;
+
+  beforeEach(() => {
+    history.replaceState(null, '', '/');
+    search.mockReset();
+    getCurrentProfile.mockReset().mockReturnValue(of({ name: 'Ana', email: null }));
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: AuthService, useValue: { isAuthenticated$: of(true) } },
+        { provide: NativeAuth, useValue: { start: () => undefined } },
+        { provide: EmbeddedAppBridge, useValue: { start: () => undefined } },
+        { provide: SwUpdate, useValue: { isEnabled: false } },
+        // Una lista nueva en cada lectura, como la de verdad.
+        {
+          provide: ModuleCatalogService,
+          useValue: { getModules: () => of(MODULES.map((module) => ({ ...module }))) },
+        },
+        { provide: UniversalSearchService, useValue: { search } },
+        { provide: AuthenticatedProfileService, useValue: { getCurrentProfile } },
+      ],
+    });
+    fixture = TestBed.createComponent(App);
+    app = fixture.componentInstance;
+    fixture.detectChanges();
+  });
+
+  it('forgets a search that answers after the box was cleared', () => {
+    const response = new Subject<SearchResponse>();
+    search.mockReturnValue(response);
+    app['query'].set('mareo');
+    app['submitSearch'](new Event('submit'));
+    expect(app['search']().kind).toBe('loading');
+
+    app['clearQuery']();
+    response.next({} as SearchResponse);
+
+    expect(app['search']().kind).toBe('idle');
+  });
+
+  it('keeps the open module as it is when the connection comes back', () => {
+    app['openModuleById']('notas');
+    fixture.detectChanges();
+    const url = app['selectedModuleUrl']();
+
+    window.dispatchEvent(new Event('online'));
+    fixture.detectChanges();
+
+    expect(app['selectedModuleUrl']()).toBe(url);
+  });
+
+  it('says in the tab title where you are', () => {
+    expect(document.title).toBe('VitaTools');
+    app['openModuleById']('notas');
+    fixture.detectChanges();
+    expect(document.title).toBe('Notas | VitaTools');
+  });
+
+  it('reads the profile again after leaving the account module', () => {
+    app['openModuleById']('cuentas');
+    fixture.detectChanges();
+    app['leaveModule']();
+    fixture.detectChanges();
+
+    expect(getCurrentProfile).toHaveBeenCalledTimes(2);
+  });
+});

@@ -1,4 +1,6 @@
-<a class="ht-skip-link" href="#contenido">Saltar al contenido</a>
+<a class="ht-skip-link" href="#contenido" (click)="$event.preventDefault(); skipToContent()"
+  >Saltar al contenido</a
+>
 
 <div class="app-shell" [class.in-module]="selectedModule()">
   <header class="topbar">
@@ -17,7 +19,7 @@
 
     <div class="topbar-actions">
       @if (selectedModule(); as module) {
-        <button class="ghost-button" type="button" (click)="leaveModule()">
+        <button class="ghost-button back" type="button" (click)="leaveModule()">
           <span aria-hidden="true">←</span> {{ moduleFamily()?.name ?? 'Inicio' }}
         </button>
         @if (!native) {
@@ -80,9 +82,20 @@
   }
 
   @if (selectedModule(); as module) {
-    <main id="contenido" class="workspace">
+    <main id="contenido" class="workspace" tabindex="-1">
       @if (selectedModuleUrl(); as moduleUrl) {
-        <iframe class="module-frame" [src]="moduleUrl" [title]="'Módulo ' + module.name"></iframe>
+        @if (!moduleReady()) {
+          <p class="module-opening" role="status">
+            <span class="spinner" aria-hidden="true"></span> Abriendo {{ module.name }}…
+          </p>
+        }
+        <iframe
+          class="module-frame"
+          [class.ready]="moduleReady()"
+          [src]="moduleUrl"
+          [title]="'Módulo ' + module.name"
+          (load)="moduleReady.set(true)"
+        ></iframe>
       } @else {
         <div class="notice notice-danger" role="alert">
           La dirección de este módulo no es válida. Avisa a quien administra la plataforma.
@@ -90,7 +103,7 @@
       }
     </main>
   } @else {
-    <main id="contenido" class="launcher">
+    <main id="contenido" class="launcher" tabindex="-1">
       <section class="hero">
         <div class="hero-copy">
           @if (family(); as family) {
@@ -195,6 +208,7 @@
         } @else if (visibleModules().length > 0) {
           <app-launch-cards
             [cards]="moduleCards()"
+            [large]="moduleCards().length < 3"
             [highlighted]="enterTarget()"
             (opened)="openModuleById($event)"
           />
