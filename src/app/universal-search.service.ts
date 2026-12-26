@@ -24,8 +24,16 @@ export interface SearchGroup {
   results: SearchHit[];
 }
 
+/** Señales de alarma reconocidas en la búsqueda y qué hacer ante ellas. */
+export interface SearchAlarm {
+  advice: string;
+  signs: string[];
+}
+
 export interface SearchResponse {
   query: string;
+  /** Va antes que los resultados. Un gateway anterior no lo envía. */
+  alarms?: SearchAlarm[];
   groups: SearchGroup[];
   /** Módulos que no respondieron a tiempo. */
   unavailable: string[];

@@ -4,6 +4,13 @@
     <h2 id="results-title">Lo que <span class="glow-text">encontramos</span></h2>
   </div>
 
+  @for (alarm of alarms(); track alarm.advice) {
+    <div class="results-alarm" role="alert">
+      <strong>{{ alarm.signs.join(' · ') }}</strong>
+      <p>{{ alarm.advice }}</p>
+    </div>
+  }
+
   @if (family()?.id !== 'home') {
     <p class="results-notice">
       HealthTools es una herramienta de consulta para profesionales de terapias complementarias. Es
