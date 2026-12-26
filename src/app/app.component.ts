@@ -24,6 +24,7 @@ import { EmbeddedAppBridge } from './embedded-app-bridge';
 import { ModuleCatalogItem, ModuleCatalogService } from './module-catalog.service';
 import { AccountMenu } from './account-menu';
 import { LaunchCard, LaunchCards } from './launch-cards';
+import { FamilyScene } from './family-scene';
 import { groupByFamily, platformModules, searchModules } from './module-families';
 import { moduleCard } from './module-icons';
 import {
@@ -38,7 +39,7 @@ import { NativeAuth } from './shell/native-auth.service';
 import { isNativeShell, isReloadShortcut, serverOrigin } from './shell/shell';
 
 @Component({
-  imports: [SkyScene, SearchResults, LaunchCards, AccountMenu],
+  imports: [SkyScene, FamilyScene, SearchResults, LaunchCards, AccountMenu],
   selector: 'app-root',
   styleUrl: './app.component.scss',
   templateUrl: './app.component.html',
@@ -86,6 +87,11 @@ export class App implements OnInit {
   protected readonly family = computed(
     () => this.families().find((family) => family.slug === this.familySlug()) ?? null,
   );
+  /** Familia con paisaje y colores propios, si se está viendo su página; «Más módulos» usa los de la portada. */
+  protected readonly landscape = computed(() => {
+    const family = this.selectedModule() ? null : this.family();
+    return family?.landscape ? family.id : null;
+  });
   /** De qué página viene el módulo abierto: a ella se vuelve. Administración vuelve a la portada. */
   protected readonly moduleFamily = computed(() => {
     const id = this.selectedModule()?.id;

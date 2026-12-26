@@ -1,0 +1,101 @@
+// Llena la parte alta de la página, por detrás de la barra, y se funde con el fondo de la familia.
+
+:host {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -1;
+  height: clamp(34rem, 84vh, 50rem);
+  overflow: hidden;
+  mask-image: linear-gradient(#000 68%, transparent);
+
+  // Velo para que el titular y la descripción se lean sobre cualquier zona del cielo.
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--ht-color-bg) 86%, transparent),
+      color-mix(in srgb, var(--ht-color-bg) 60%, transparent) 38%,
+      transparent 62%
+    );
+  }
+}
+
+svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.halo {
+  filter: blur(16px);
+  opacity: 0.55;
+}
+
+.smoke {
+  fill: none;
+  stroke: #fff3df;
+  stroke-width: 7;
+  stroke-linecap: round;
+  opacity: 0.35;
+}
+
+.frame {
+  fill: none;
+  stroke: #b0685c;
+  stroke-width: 3.5;
+}
+
+// Movimiento muy lento; el sistema de diseño lo detiene con «reducir movimiento».
+.birds {
+  animation: drift 16s ease-in-out infinite alternate;
+}
+
+.ripples rect {
+  animation: ripple 5s ease-in-out infinite alternate;
+
+  &:nth-child(even) {
+    animation-direction: alternate-reverse;
+  }
+}
+
+.lights circle {
+  animation: twinkle 3s ease-in-out infinite alternate;
+
+  &:nth-child(2) {
+    animation-delay: -1.5s;
+  }
+}
+
+@keyframes drift {
+  to {
+    transform: translate(46px, -18px);
+  }
+}
+
+@keyframes ripple {
+  from {
+    transform: translateX(-10px);
+  }
+  to {
+    transform: translateX(10px);
+  }
+}
+
+@keyframes twinkle {
+  to {
+    opacity: 0.45;
+  }
+}
+
+@media (max-width: 900px) {
+  // El paisaje arriba y el texto debajo, sin taparlo.
+  :host {
+    height: 21rem;
+
+    &::after {
+      content: none;
+    }
+  }
+}

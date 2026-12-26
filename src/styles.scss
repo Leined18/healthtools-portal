@@ -15,3 +15,54 @@ body {
     linear-gradient(180deg, #1a1440 0%, #2b1e5e 38%, #3a2466 55%, #120f24 82%);
   background-attachment: fixed;
 }
+
+// Cada familia tiene su propia luz: mismos componentes y mismos tokens, con otros valores. Los pares de texto y
+// fondo cumplen WCAG AA.
+
+// HealthTools: amanecer junto al agua.
+[data-family='health'] {
+  --ht-color-bg: #0a1f2a;
+  --ht-color-surface: #11303b;
+  --ht-color-surface-muted: #194350;
+  --ht-color-text: #f0fbf7;
+  --ht-color-text-muted: #b9d9d4;
+  --ht-color-text-on-primary: #07231f;
+  --ht-color-text-on-accent: #07231f;
+  --ht-color-border: #2f6169;
+  --ht-color-primary: #8fe8c8;
+  --ht-color-primary-strong: #d9fff0;
+  --ht-color-primary-soft: #174a4b;
+  --ht-color-accent-strong: #ffe7ba;
+  --ht-gradient-brand: linear-gradient(90deg, #8fe8c8 0%, #a8dcff 50%, #ffe0a3 100%);
+  --ht-glass-bg: rgb(15 48 58 / 72%);
+  --ht-focus-ring: 0 0 0 2px #0a1f2a, 0 0 0 4px #ffe0a3;
+
+  background:
+    radial-gradient(50rem 30rem at 90% 100%, rgb(38 128 122 / 34%), transparent 70%),
+    radial-gradient(44rem 30rem at 0% 78%, rgb(54 116 160 / 26%), transparent 70%),
+    var(--ht-color-bg);
+}
+
+// HomeTools: las luces de casa al anochecer.
+[data-family='home'] {
+  --ht-color-bg: #1f0f2a;
+  --ht-color-surface: #321a3c;
+  --ht-color-surface-muted: #46264f;
+  --ht-color-text: #fff5ec;
+  --ht-color-text-muted: #e2c6cf;
+  --ht-color-text-on-primary: #2b1226;
+  --ht-color-text-on-accent: #2b1226;
+  --ht-color-border: #6d4065;
+  --ht-color-primary: #ffb98a;
+  --ht-color-primary-strong: #ffe3cd;
+  --ht-color-primary-soft: #552b4b;
+  --ht-color-accent-strong: #ffe0b8;
+  --ht-gradient-brand: linear-gradient(90deg, #ff9fb8 0%, #ffb07a 55%, #ffe08e 100%);
+  --ht-glass-bg: rgb(52 26 60 / 72%);
+  --ht-focus-ring: 0 0 0 2px #1f0f2a, 0 0 0 4px #ffe08e;
+
+  background:
+    radial-gradient(50rem 30rem at 90% 100%, rgb(196 82 90 / 28%), transparent 70%),
+    radial-gradient(44rem 30rem at 0% 78%, rgb(128 60 130 / 32%), transparent 70%),
+    var(--ht-color-bg);
+}

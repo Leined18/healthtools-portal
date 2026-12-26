@@ -5,7 +5,12 @@
   display: flex;
   min-height: 100dvh;
   flex-direction: column;
-  background: transparent;
+}
+
+// El paisaje de la familia va detrás de todo, también de la barra.
+[data-family] {
+  position: relative;
+  isolation: isolate;
 }
 
 .in-module {
@@ -225,6 +230,11 @@
   min-height: min(54vh, 32rem);
 }
 
+// Con paisaje, el dibujo ocupa todo el fondo y el texto se queda en su mitad.
+.hero-landscape {
+  min-height: clamp(24rem, 62vh, 36rem);
+}
+
 .hero-copy {
   display: grid;
   gap: var(--ht-space-5);
@@ -316,6 +326,18 @@ h1 {
     &:disabled {
       cursor: progress;
     }
+  }
+}
+
+[data-family] .search {
+  box-shadow:
+    0 0 0 6px color-mix(in srgb, var(--ht-color-primary) 26%, transparent),
+    0 20px 60px rgb(0 0 0 / 30%);
+
+  &:focus-within {
+    box-shadow:
+      0 0 0 6px color-mix(in srgb, var(--ht-color-primary) 60%, transparent),
+      0 20px 60px rgb(0 0 0 / 30%);
   }
 }
 
@@ -498,6 +520,10 @@ kbd {
   .hero {
     grid-template-columns: 1fr;
     min-height: 0;
+  }
+
+  .hero-landscape {
+    padding-top: 13rem;
   }
 
   // El texto, siempre por delante de los cubos.

@@ -2,7 +2,11 @@
   >Saltar al contenido</a
 >
 
-<div class="app-shell" [class.in-module]="selectedModule()">
+<div class="app-shell" [class.in-module]="selectedModule()" [attr.data-family]="landscape()">
+  @if (landscape(); as id) {
+    <app-family-scene [family]="id" />
+  }
+
   <header class="topbar">
     <div class="topbar-start">
       <a class="brand" href="/" (click)="$event.preventDefault(); goHome()"
@@ -33,8 +37,8 @@
           </a>
         }
       } @else if (family()) {
-        <button class="ghost-button" type="button" (click)="goHome()">
-          <span aria-hidden="true">←</span> Inicio
+        <button class="ghost-button" type="button" aria-label="Inicio" (click)="goHome()">
+          <span aria-hidden="true">←</span> <span class="hide-small">Inicio</span>
         </button>
       }
       <button
@@ -104,7 +108,7 @@
     </main>
   } @else {
     <main id="contenido" class="launcher" tabindex="-1">
-      <section class="hero">
+      <section class="hero" [class.hero-landscape]="landscape()">
         <div class="hero-copy">
           @if (family(); as family) {
             <span class="eyebrow">VitaTools</span>
@@ -169,7 +173,9 @@
           }
         </div>
 
-        <app-sky-scene />
+        @if (!landscape()) {
+          <app-sky-scene />
+        }
       </section>
 
       @if (showResults()) {

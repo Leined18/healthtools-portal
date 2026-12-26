@@ -83,4 +83,20 @@ describe('App', () => {
 
     expect(getCurrentProfile).toHaveBeenCalledTimes(2);
   });
+
+  it('dresses the page of a family in its own landscape, and only that page', () => {
+    const shell = () => fixture.nativeElement.querySelector('.app-shell') as HTMLElement;
+    const scene = () => fixture.nativeElement.querySelector('app-family-scene');
+    expect(shell().dataset['family']).toBeUndefined();
+
+    app['openFamily']('healthtools');
+    fixture.detectChanges();
+    expect(shell().dataset['family']).toBe('health');
+    expect(scene()).not.toBeNull();
+
+    app['openModuleById']('notas');
+    fixture.detectChanges();
+    expect(shell().dataset['family']).toBeUndefined();
+    expect(scene()).toBeNull();
+  });
 });

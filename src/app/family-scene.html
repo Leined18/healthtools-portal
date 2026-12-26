@@ -1,0 +1,246 @@
+@if (family() === 'health') {
+  <svg viewBox="0 0 1600 800" preserveAspectRatio="xMaxYMax slice">
+    <defs>
+      <linearGradient id="health-sky" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#0b2436" />
+        <stop offset="0.42" stop-color="#17606a" />
+        <stop offset="0.75" stop-color="#6fb9a0" />
+        <stop offset="1" stop-color="#ffdca3" />
+      </linearGradient>
+      <linearGradient id="health-lake" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#8ccbb0" />
+        <stop offset="0.3" stop-color="#2f7f7e" />
+        <stop offset="1" stop-color="#0c2a35" />
+      </linearGradient>
+      <linearGradient id="health-arch" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#8fe8c8" />
+        <stop offset="0.5" stop-color="#fff0c4" />
+        <stop offset="1" stop-color="#8fd0ff" />
+      </linearGradient>
+      <radialGradient id="health-glow">
+        <stop offset="0" stop-color="#fff1c9" stop-opacity="0.9" />
+        <stop offset="0.35" stop-color="#ffe0a6" stop-opacity="0.4" />
+        <stop offset="1" stop-color="#ffe0a6" stop-opacity="0" />
+      </radialGradient>
+      <clipPath id="health-above"><path d="M0 0h1600v570H0Z" /></clipPath>
+    </defs>
+
+    <path fill="url(#health-sky)" d="M0 0h1600v572H0Z" />
+    <g fill="#f2fff8" opacity="0.7">
+      <circle cx="180" cy="92" r="2" />
+      <circle cx="392" cy="54" r="1.5" />
+      <circle cx="610" cy="120" r="1.8" />
+      <circle cx="806" cy="60" r="1.5" />
+      <circle cx="1040" cy="78" r="2" />
+      <circle cx="1346" cy="50" r="1.6" />
+      <circle cx="1514" cy="126" r="2" />
+    </g>
+
+    <g clip-path="url(#health-above)">
+      <circle cx="1150" cy="470" r="360" fill="url(#health-glow)" />
+      <g fill="none" stroke="url(#health-arch)">
+        <path class="halo" d="M890 570V440a260 260 0 0 1 520 0v130" stroke-width="58" />
+        <path d="M890 570V440a260 260 0 0 1 520 0v130" stroke-width="22" />
+      </g>
+      <circle class="sun" cx="1150" cy="452" r="70" fill="#fff4d6" />
+
+      <!-- Nubes finas -->
+      <g fill="#f4fff6" opacity="0.32">
+        <rect x="560" y="300" width="230" height="12" rx="6" />
+        <rect x="640" y="324" width="260" height="10" rx="5" />
+        <rect x="1330" y="248" width="210" height="12" rx="6" />
+        <rect x="1420" y="272" width="180" height="10" rx="5" />
+      </g>
+
+      <!-- Montañas, de lejos a cerca -->
+      <path
+        fill="#4f9d94"
+        d="M0 500l150-90 120 62 170-122 190 130 130-70 150 90 130-44 110 60 130-70 150 74 170-104v254H0Z"
+      />
+      <path
+        fill="#63ab9d"
+        d="M440 350l190 130-88-18-54 28-48-52-60 22ZM1600 416v60l-58-20-40 24-52-14Z"
+      />
+      <path
+        fill="#2b7476"
+        d="M0 548l130-70 150 58 180-96 200 104 170-40 150 50 190 6 160-54 130 42 140-60v110H0Z"
+      />
+    </g>
+
+    <!-- Lago, con el sol y el arco reflejados -->
+    <path fill="url(#health-lake)" d="M0 570h1600v230H0Z" />
+    <path
+      fill="none"
+      stroke="url(#health-arch)"
+      stroke-width="22"
+      opacity="0.2"
+      d="M890 570v40a260 190 0 0 0 520 0v-40"
+    />
+    <g class="ripples" fill="#fff1c9">
+      <rect x="1062" y="582" width="176" height="7" rx="3.5" opacity="0.8" />
+      <rect x="1090" y="602" width="140" height="6" rx="3" opacity="0.62" />
+      <rect x="1056" y="624" width="156" height="6" rx="3" opacity="0.46" />
+      <rect x="1104" y="648" width="112" height="6" rx="3" opacity="0.34" />
+      <rect x="1080" y="676" width="98" height="5" rx="2.5" opacity="0.24" />
+    </g>
+    <g fill="#d6fff0" opacity="0.2">
+      <rect x="300" y="612" width="190" height="4" rx="2" />
+      <rect x="560" y="646" width="240" height="4" rx="2" />
+      <rect x="1410" y="606" width="150" height="4" rx="2" />
+      <rect x="760" y="600" width="110" height="4" rx="2" />
+    </g>
+
+    <!-- Orilla: pinos y juncos -->
+    <path fill="#0f3b40" d="M1290 640c60-34 150-52 310-54v214H1180c20-70 40-124 110-160Z" />
+    <g fill="#114a4b">
+      <path d="M1392 618l-34 0 22-34h-14l20-32h-12l24-46 24 46h-12l20 32h-14l22 34Z" />
+      <path d="M1540 606h-46l28-46h-18l26-42h-14l30-62 30 62h-14l26 42h-18l28 46Z" />
+    </g>
+    <g fill="#0c3238">
+      <path d="M1466 630h-42l26-42h-16l24-40h-14l28-58 28 58h-14l24 40h-16l26 42Z" />
+    </g>
+    <path
+      fill="none"
+      stroke="#1c6660"
+      stroke-width="5"
+      stroke-linecap="round"
+      d="M1262 690c-2-34 4-58 14-78M1280 684c4-30 14-46 28-62M1246 700c-8-26-12-44-10-66"
+    />
+    <g fill="#ffd89b">
+      <ellipse cx="1277" cy="606" rx="5" ry="13" transform="rotate(18 1277 606)" />
+      <ellipse cx="1236" cy="628" rx="5" ry="12" transform="rotate(-4 1236 628)" />
+    </g>
+
+    <g class="birds" fill="none" stroke="#eafff6" stroke-width="4" stroke-linecap="round">
+      <path
+        d="M960 292q14-14 26 0q12-14 26 0M1022 330q10-10 19 0q9-10 19 0M906 338q9-9 17 0q8-9 17 0"
+      />
+    </g>
+  </svg>
+} @else {
+  <svg viewBox="0 0 1600 800" preserveAspectRatio="xMaxYMax slice">
+    <defs>
+      <linearGradient id="home-sky" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#231035" />
+        <stop offset="0.4" stop-color="#6b2a55" />
+        <stop offset="0.72" stop-color="#d4646a" />
+        <stop offset="1" stop-color="#ffc58c" />
+      </linearGradient>
+      <linearGradient id="home-arch" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#ff9fb8" />
+        <stop offset="0.5" stop-color="#ffe0a8" />
+        <stop offset="1" stop-color="#ffb07a" />
+      </linearGradient>
+      <radialGradient id="home-glow">
+        <stop offset="0" stop-color="#ffe3a6" stop-opacity="0.75" />
+        <stop offset="1" stop-color="#ffe3a6" stop-opacity="0" />
+      </radialGradient>
+      <linearGradient id="home-ground" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#4b2148" />
+        <stop offset="1" stop-color="#241030" />
+      </linearGradient>
+    </defs>
+
+    <path fill="url(#home-sky)" d="M0 0h1600v700H0Z" />
+    <g fill="#fff3df">
+      <circle cx="150" cy="70" r="2" />
+      <circle cx="352" cy="130" r="1.6" />
+      <circle cx="560" cy="58" r="2.2" />
+      <circle cx="742" cy="150" r="1.6" />
+      <circle cx="876" cy="74" r="2" />
+      <circle cx="1090" cy="96" r="1.6" />
+      <circle cx="1468" cy="70" r="2.2" />
+      <circle cx="1548" cy="190" r="1.6" />
+    </g>
+
+    <circle cx="1150" cy="560" r="380" fill="url(#home-glow)" opacity="0.7" />
+    <g fill="none" stroke="url(#home-arch)">
+      <path class="halo" d="M850 640V430a300 270 0 0 1 600 0v210" stroke-width="58" />
+      <path d="M850 640V430a300 270 0 0 1 600 0v210" stroke-width="22" />
+    </g>
+    <path fill="#fff0cf" d="M1262 236a46 46 0 1 0 42 62 39 39 0 0 1-42-62Z" />
+
+    <!-- Colinas -->
+    <path
+      fill="#9c4463"
+      d="M0 560c180-70 330-46 500-12s300-62 480-34 260 20 380-6 170-20 240-4v220H0Z"
+    />
+    <path fill="#70305a" d="M0 624c220-56 400-28 590-6s330-34 520-24 330 18 490-22v180H0Z" />
+
+    <!-- Casas, de izquierda a derecha -->
+    <g>
+      <!-- Alta y estrecha -->
+      <path fill="#e9b7a0" d="M880 474h104v176H880Z" />
+      <path fill="#8a3b58" d="M866 478l66-70 66 70Z" />
+      <path fill="#ffdf8e" d="M900 500h26v32h-26ZM940 500h26v32h-26ZM900 552h26v32h-26Z" />
+      <path fill="#7a3350" d="M942 592h26v58h-26Z" />
+
+      <!-- Grande, la del centro -->
+      <path fill="#7c3a4e" d="M1196 420v-58h28v80Z" />
+      <path class="smoke" d="M1210 350c-10-14 14-22 4-40s12-22 6-38" />
+      <path fill="#fbe3c8" d="M1012 500h164v150h-164Z" />
+      <path fill="#dcae9c" d="M1176 500h84v150h-84Z" />
+      <path fill="#c5566a" d="M988 508l70-92h134l-22 92Z" />
+      <path fill="#983f5c" d="M1192 416l90 92h-112Z" />
+      <path fill="#e8857f" d="M988 508l70-92h16l-70 92Z" />
+      <path fill="#7a3350" d="M1076 574h40v76h-40Z" />
+      <circle cx="1107" cy="614" r="3" fill="#ffe3a6" />
+      <path
+        fill="#ffdf8e"
+        d="M1028 536h34v38h-34ZM1130 536h34v38h-34ZM1200 536h36v38h-36ZM1200 594h36v30h-36Z"
+      />
+      <path
+        class="frame"
+        d="M1045 536v38M1028 555h34M1147 536v38M1130 555h34M1218 536v38M1200 555h36"
+      />
+
+      <!-- Tienda con toldo -->
+      <path fill="#f0c4a6" d="M1290 530h140v120h-140Z" />
+      <path fill="#a4475f" d="M1280 498h160v34h-160Z" />
+      <path fill="#fff0dc" d="M1284 560h152l10 26h-172Z" />
+      <path
+        fill="#ef8f7c"
+        d="M1284 560h22l-6 26h-26ZM1328 560h22l-1 26h-24ZM1372 560h22l4 26h-24ZM1416 560h20l10 26h-24Z"
+      />
+      <path fill="#ffdf8e" d="M1302 594h64v40h-64Z" />
+      <path class="frame" d="M1334 594v40" />
+      <path fill="#7a3350" d="M1382 594h34v56h-34Z" />
+
+      <!-- Casita baja -->
+      <path fill="#d99c93" d="M1462 566h110v84h-110Z" />
+      <path fill="#7f3757" d="M1446 570l72-58 72 58Z" />
+      <path fill="#ffdf8e" d="M1480 588h30v28h-30ZM1528 588h28v28h-28Z" />
+    </g>
+
+    <!-- Suelo, camino y luz de las ventanas -->
+    <path fill="url(#home-ground)" d="M0 660c300-26 620-16 900-18s480-6 700 4v154H0Z" />
+    <path fill="#ffe3a6" opacity="0.26" d="M1076 645h40l60 155h-190Z" />
+    <path fill="#ffe3a6" opacity="0.14" d="M1302 645h64l34 60h-128Z" />
+
+    <!-- Árboles y seto -->
+    <path
+      fill="none"
+      stroke="#3a1a3e"
+      stroke-width="9"
+      stroke-linecap="round"
+      d="M806 652v-54M1278 650v-34"
+    />
+    <path
+      fill="#5a2c5c"
+      d="M806 490c30 0 46 28 43 62 12 28-12 56-43 56s-55-28-43-56c-3-34 13-62 43-62Z"
+    />
+    <path fill="#7b3f70" d="M806 490c-30 0-46 28-43 62-9 22 3 44 23 52-9-38-5-82 20-114Z" />
+    <path
+      fill="#5a2c5c"
+      d="M1278 566c16 0 24 14 22 32 6 16-6 28-22 28s-28-12-22-28c-2-18 6-32 22-32ZM984 652c0-20 18-28 32-22 10-14 36-10 38 6 12-2 18 8 18 16Z"
+    />
+
+    <!-- Guirnalda de luces -->
+    <path fill="none" stroke="#3a1a3e" stroke-width="3" d="M806 560q46 44 92 8" />
+    <g class="lights" fill="#ffe9b0">
+      <circle cx="826" cy="577" r="5" />
+      <circle cx="850" cy="585" r="5" />
+      <circle cx="874" cy="581" r="5" />
+    </g>
+  </svg>
+}
