@@ -1,5 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#147d73"/>
-  <g fill="none" stroke="#ffffff" stroke-width="44" stroke-linecap="round">
-    <path d="M176 150v212M336 150v212M176 256h160"/>
-  </g></svg>
+  <defs>
+    <linearGradient id="noche" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a34a0"/><stop offset="1" stop-color="#1a1440"/></linearGradient>
+    <linearGradient id="brillo" gradientUnits="userSpaceOnUse" x1="136" y1="150" x2="376" y2="250"><stop offset="0" stop-color="#c9a7ff"/><stop offset=".55" stop-color="#ff9fd2"/><stop offset="1" stop-color="#ffc27a"/></linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#noche)"/>
+  <path  d="M146 158 256 362 366 158" fill="none" stroke="url(#brillo)" stroke-width="60" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
