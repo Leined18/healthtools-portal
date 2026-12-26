@@ -8,6 +8,22 @@
   margin-bottom: var(--ht-space-7);
 }
 
+// Lo primero que se ve: puede ser una urgencia.
+.results-alarm {
+  display: grid;
+  gap: var(--ht-space-2);
+  padding: var(--ht-space-5);
+  color: var(--ht-color-danger);
+  background: var(--ht-color-danger-soft);
+  border: 1px solid var(--ht-color-danger-border);
+  border-radius: var(--ht-radius-lg);
+
+  p {
+    max-width: 70ch;
+    margin: 0;
+  }
+}
+
 .results-notice {
   max-width: 70ch;
   margin: 0;
