@@ -85,6 +85,10 @@
     </div>
   </header>
 
+  @if (askName()) {
+    <app-ask-name (named)="profile.set($event)" (closed)="nameLater.set(true)" />
+  }
+
   @if (updateReady() || !online() || authError()) {
     <div class="notices">
       @if (updateReady()) {

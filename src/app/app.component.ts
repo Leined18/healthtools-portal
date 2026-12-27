@@ -23,6 +23,7 @@ import {
 import { EmbeddedAppBridge } from './embedded-app-bridge';
 import { ModuleCatalogItem, ModuleCatalogService } from './module-catalog.service';
 import { AccountMenu } from './account-menu';
+import { AskName } from './ask-name';
 import { LaunchCard, LaunchCards } from './launch-cards';
 import { FamilyScene } from './family-scene';
 import { Ideas } from './ideas';
@@ -40,7 +41,7 @@ import { NativeAuth } from './shell/native-auth.service';
 import { isNativeShell, isReloadShortcut, serverOrigin } from './shell/shell';
 
 @Component({
-  imports: [SkyScene, FamilyScene, SearchResults, LaunchCards, AccountMenu, Ideas],
+  imports: [SkyScene, FamilyScene, SearchResults, LaunchCards, AccountMenu, AskName, Ideas],
   selector: 'app-root',
   styleUrl: './app.component.scss',
   templateUrl: './app.component.html',
@@ -112,6 +113,9 @@ export class App implements OnInit {
   protected readonly ideasOpen = computed(
     () => !this.selectedModule() && this.familySlug() === IDEAS_PLACE,
   );
+  /** Dejó lo del nombre para otro momento: no se le vuelve a pedir hasta la próxima visita. */
+  protected readonly nameLater = signal(false);
+  protected readonly askName = computed(() => !!this.profile()?.needsName && !this.nameLater());
   /** Solo decide qué botones se ven: los permisos los comprueba el servidor. */
   protected readonly isAdmin = computed(() => !!this.profile()?.roles.includes('ADMIN'));
   /** Módulos de la página: los de la familia abierta o, al buscar en la portada, los de todas. */
