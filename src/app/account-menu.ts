@@ -10,7 +10,7 @@ import {
 } from '@angular/core';
 import { ModuleCatalogItem } from './module-catalog.service';
 
-/** Menú de la cuenta: quién ha entrado, lo que sirve a toda la plataforma (Administración) y salir. */
+/** Menú de la cuenta: quién ha entrado, lo que sirve a toda la plataforma (Administración, ideas) y salir. */
 @Component({
   selector: 'app-account-menu',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -42,6 +42,7 @@ import { ModuleCatalogItem } from './module-catalog.service';
         @for (module of modules(); track module.id) {
           <button type="button" (click)="choose(module)">{{ module.name }}</button>
         }
+        <button type="button" (click)="open.set(false); ideas.emit()">Buzón de ideas</button>
         <button class="logout" type="button" (click)="open.set(false); logout.emit()">
           Cerrar sesión
         </button>
@@ -54,6 +55,7 @@ export class AccountMenu {
   readonly initials = input('');
   readonly modules = input<readonly ModuleCatalogItem[]>([]);
   readonly opened = output<ModuleCatalogItem>();
+  readonly ideas = output<void>();
   readonly logout = output<void>();
 
   protected readonly open = signal(false);
