@@ -15,7 +15,7 @@ del usuario a `/apps/admin/api/v1/me` (app de Administración). Todo va por ruta
 |---|---|
 | `/api/modules` | catálogo, armado por el gateway con el `/manifest` de cada app |
 | `/api/search?q=` | buscador universal (ADR-006): Enter en la portada, con sesión, busca dentro de los módulos de salud |
-| `/apps/admin/api/v1/ideas` | buzón de ideas (`#ideas`, en el menú de la cuenta): leerlo es público; escribir pide cuenta; decidir, `ADMIN` |
+| `/apps/admin/api/v1/ideas` | buzón de ideas (`#ideas`, en el menú de la cuenta y, sin sesión, en la barra): leer y escribir es público; decidir, `ADMIN` |
 | `/apps/<app>/**` | cada app (biomagnetismo, admin...) |
 | resto | este portal |
 

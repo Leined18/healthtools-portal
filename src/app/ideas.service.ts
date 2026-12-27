@@ -5,7 +5,8 @@ import { Observable, switchMap } from 'rxjs';
 import { AUTH0_CONFIG } from './auth.config';
 import { serverUrl } from './shell/shell';
 
-export type IdeaStatus = 'NEW' | 'ACCEPTED' | 'DONE' | 'DECLINED';
+/** PENDING: sin revisar, solo la ve la administración. Así llegan las de quien no tiene cuenta. */
+export type IdeaStatus = 'PENDING' | 'NEW' | 'ACCEPTED' | 'DONE' | 'DECLINED';
 
 /** Una idea del buzón, tal como la publica la app de Administración. */
 export interface Idea {
@@ -15,6 +16,8 @@ export interface Idea {
   alias: string | null;
   /** La escribió la administración. */
   staff: boolean;
+  /** La escribió alguien sin cuenta. */
+  guest: boolean;
   status: IdeaStatus;
   createdAt: string;
   /** La escribió quien mira. */
@@ -27,7 +30,7 @@ export interface IdeaPage {
   totalPages: number;
 }
 
-/** Buzón público de ideas: leerlo no pide cuenta; escribir, sí. */
+/** Buzón público de ideas: se lee y se escribe con o sin cuenta. */
 @Injectable({ providedIn: 'root' })
 export class IdeasService {
   private readonly auth = inject(AuthService);
@@ -41,10 +44,10 @@ export class IdeasService {
     return authenticated ? this.withSession(get) : get();
   }
 
-  propose(text: string, alias: string): Observable<Idea> {
-    return this.withSession((headers) =>
-      this.http.post<Idea>(this.url, { text, alias }, { headers }),
-    );
+  propose(text: string, alias: string, authenticated: boolean): Observable<Idea> {
+    const post = (headers?: HttpHeaders) =>
+      this.http.post<Idea>(this.url, { text, alias }, { headers });
+    return authenticated ? this.withSession(post) : post();
   }
 
   changeStatus(id: string, status: IdeaStatus): Observable<Idea> {

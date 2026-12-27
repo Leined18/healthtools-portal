@@ -108,7 +108,7 @@ export class App implements OnInit {
     () => this.contentSearch() && this.search().kind !== 'idle',
   );
   protected readonly filtering = computed(() => !!this.query().trim() && !this.showResults());
-  /** El buzón de ideas, en `#ideas`: se abre desde el menú de la cuenta. */
+  /** El buzón de ideas, en `#ideas`: se abre desde el menú de la cuenta o, sin sesión, desde la barra. */
   protected readonly ideasOpen = computed(
     () => !this.selectedModule() && this.familySlug() === IDEAS_PLACE,
   );

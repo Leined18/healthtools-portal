@@ -5,38 +5,41 @@
   </div>
 
   <div class="columns">
-    @if (authenticated()) {
-      <form class="panel composer" (submit)="propose($event, text, alias)">
-        <label for="idea-text">Tu idea o petición</label>
-        <textarea
-          #text
-          id="idea-text"
-          rows="3"
-          maxlength="1000"
-          aria-describedby="idea-hint"
-          placeholder="Me gustaría que VitaTools…"
-          (input)="sent.set(false)"
-        ></textarea>
-        <label for="idea-alias">Cómo firmas <span class="optional">(opcional)</span></label>
-        <input #alias id="idea-alias" type="text" maxlength="30" autocomplete="nickname" />
-        <p id="idea-hint" class="hint">
-          Es público, también para quien no tiene cuenta: no escribas datos personales ni de salud.
+    <form class="panel composer" (submit)="propose($event, text, alias)">
+      <label for="idea-text">Tu idea o petición</label>
+      <textarea
+        #text
+        id="idea-text"
+        rows="3"
+        maxlength="1000"
+        aria-describedby="idea-hint"
+        placeholder="Me gustaría que VitaTools…"
+        (input)="sent.set(null)"
+      ></textarea>
+      <label for="idea-alias">Cómo firmas <span class="optional">(opcional)</span></label>
+      <input #alias id="idea-alias" type="text" maxlength="30" autocomplete="nickname" />
+      <p id="idea-hint" class="hint">
+        Es público, también para quien no tiene cuenta: no escribas datos personales ni de salud.
+      </p>
+      @if (!authenticated()) {
+        <p class="hint">
+          Sin cuenta, tu idea se publica cuando la revisamos.
+          <button class="link" type="button" (click)="login.emit()">Inicia sesión</button> para
+          verla al momento.
         </p>
-        <button class="send" type="submit" [disabled]="busy()">Enviar idea</button>
-        <p class="sent" role="status">
-          @if (sent()) {
+      }
+      <button class="send" type="submit" [disabled]="busy()">Enviar idea</button>
+      <p class="sent" role="status">
+        @switch (sent()) {
+          @case ('published') {
             ¡Gracias! Tu idea ya está en el buzón.
           }
-        </p>
-      </form>
-    } @else {
-      <div class="panel composer">
-        <p class="invite">Para proponer una idea hace falta una cuenta. Leerlas, no.</p>
-        <button class="send" type="button" (click)="login.emit()">
-          Iniciar sesión para proponer
-        </button>
-      </div>
-    }
+          @case ('pending') {
+            ¡Gracias! Tu idea ha llegado. Se verá aquí cuando la revisemos.
+          }
+        }
+      </p>
+    </form>
 
     <div class="board">
       @if (problem()) {
@@ -54,6 +57,9 @@
                 <span>{{ idea.alias ?? 'Sin firma' }}</span>
                 @if (idea.staff) {
                   <span>Administración</span>
+                }
+                @if (idea.guest) {
+                  <span>Sin cuenta</span>
                 }
                 <time [attr.datetime]="idea.createdAt">{{
                   idea.createdAt | date: 'dd/MM/yyyy'
