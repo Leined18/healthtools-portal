@@ -26,11 +26,24 @@ describe('AccountMenu', () => {
     trigger.click();
     await fixture.whenStable();
     expect(trigger.getAttribute('aria-expanded')).toBe('true');
-    expect(items()).toEqual(['Administración', 'Cerrar sesión']);
+    expect(items()).toEqual(['Administración', 'Buzón de ideas', 'Cerrar sesión']);
 
     root.querySelector<HTMLButtonElement>('.menu button')!.click();
     await fixture.whenStable();
     expect(opened).toEqual(['admin']);
+    expect(items()).toEqual([]);
+  });
+
+  it('lleva al buzón de ideas', async () => {
+    const { fixture, root, trigger, items } = await render();
+    const ideas = vi.fn();
+    fixture.componentInstance.ideas.subscribe(ideas);
+    trigger.click();
+    await fixture.whenStable();
+
+    root.querySelectorAll<HTMLButtonElement>('.menu button')[1].click();
+    await fixture.whenStable();
+    expect(ideas).toHaveBeenCalledOnce();
     expect(items()).toEqual([]);
   });
 
@@ -42,7 +55,7 @@ describe('AccountMenu', () => {
     ]) {
       trigger.click();
       await fixture.whenStable();
-      expect(items().length).toBe(2);
+      expect(items().length).toBe(3);
       close();
       await fixture.whenStable();
       expect(items()).toEqual([]);

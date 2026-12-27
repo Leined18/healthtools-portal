@@ -108,9 +108,9 @@ export class App implements OnInit {
     () => this.contentSearch() && this.search().kind !== 'idle',
   );
   protected readonly filtering = computed(() => !!this.query().trim() && !this.showResults());
-  /** La portada tal cual, sin familia abierta ni búsqueda: ahí va el buzón de ideas. */
-  protected readonly home = computed(
-    () => !this.familySlug() && !this.filtering() && !this.showResults(),
+  /** El buzón de ideas, en `#ideas`: se abre desde el menú de la cuenta. */
+  protected readonly ideasOpen = computed(
+    () => !this.selectedModule() && this.familySlug() === IDEAS_PLACE,
   );
   /** Solo decide qué botones se ven: los permisos los comprueba el servidor. */
   protected readonly isAdmin = computed(() => !!this.profile()?.roles.includes('ADMIN'));
@@ -179,7 +179,10 @@ export class App implements OnInit {
   constructor() {
     // La pestaña y el historial dicen dónde estás.
     effect(() => {
-      const place = this.selectedModule()?.name ?? this.family()?.name;
+      const place =
+        this.selectedModule()?.name ??
+        this.family()?.name ??
+        (this.ideasOpen() ? 'Buzón de ideas' : null);
       document.title = place ? `${place} | VitaTools` : 'VitaTools';
     });
 
@@ -217,6 +220,9 @@ export class App implements OnInit {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
         this.leaveModule();
+        if (this.ideasOpen()) {
+          this.goHome();
+        }
         setTimeout(() => document.getElementById('module-search')?.focus());
       }
     };
@@ -378,6 +384,10 @@ export class App implements OnInit {
     window.scrollTo(0, 0);
   }
 
+  protected openIdeas(): void {
+    this.openFamily(IDEAS_PLACE);
+  }
+
   /** Vuelve de un módulo a la página de su familia (o a la portada) sin perder la búsqueda. */
   protected leaveModule(): void {
     if (this.selectedModule()) {
@@ -389,7 +399,7 @@ export class App implements OnInit {
   }
 
   protected goHome(): void {
-    if (this.selectedModule() || this.family()) {
+    if (this.selectedModule() || this.familySlug()) {
       this.clearQuery();
       this.navigate(null);
       this.selectedModule.set(null);
@@ -465,6 +475,9 @@ export class App implements OnInit {
     this.familySlug.set(place);
   }
 }
+
+/** Sitio del buzón de ideas en la dirección. */
+const IDEAS_PLACE = 'ideas';
 
 function placeFromHash(hash: string): string | null {
   try {

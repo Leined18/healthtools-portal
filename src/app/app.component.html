@@ -18,6 +18,9 @@
       } @else if (family(); as family) {
         <span class="topbar-divider" aria-hidden="true">/</span>
         <span class="current-module">{{ family.name }}</span>
+      } @else if (ideasOpen()) {
+        <span class="topbar-divider" aria-hidden="true">/</span>
+        <span class="current-module">Buzón de ideas</span>
       }
     </div>
 
@@ -36,7 +39,7 @@
             Abrir aparte <span aria-hidden="true">↗</span>
           </a>
         }
-      } @else if (family()) {
+      } @else if (family() || ideasOpen()) {
         <button class="ghost-button" type="button" aria-label="Inicio" (click)="goHome()">
           <span aria-hidden="true">←</span> <span class="hide-small">Inicio</span>
         </button>
@@ -58,6 +61,7 @@
           [initials]="profileLoading() ? '' : initials()"
           [modules]="accountModules()"
           (opened)="openModule($event)"
+          (ideas)="openIdeas()"
           (logout)="logout()"
         />
       } @else {
@@ -105,6 +109,10 @@
           La dirección de este módulo no es válida. Avisa a quien administra la plataforma.
         </div>
       }
+    </main>
+  } @else if (ideasOpen()) {
+    <main id="contenido" class="launcher" tabindex="-1">
+      <app-ideas [authenticated]="authenticated()" [admin]="isAdmin()" (login)="login()" />
     </main>
   } @else {
     <main id="contenido" class="launcher" tabindex="-1">
@@ -235,10 +243,6 @@
           <p class="family-notice">{{ notice }}</p>
         }
       </section>
-
-      @if (home()) {
-        <app-ideas [authenticated]="authenticated()" [admin]="isAdmin()" (login)="login()" />
-      }
     </main>
 
     <footer class="page-footer">

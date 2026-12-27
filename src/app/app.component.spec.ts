@@ -89,17 +89,21 @@ describe('App', () => {
     expect(getCurrentProfile).toHaveBeenCalledTimes(2);
   });
 
-  it('shows the ideas box only on the front page', () => {
+  it('opens the ideas box from the menu, on its own page, and goes back home', () => {
     const ideas = () => fixture.nativeElement.querySelector('app-ideas');
+    expect(ideas()).toBeNull();
+
+    app['openIdeas']();
+    fixture.detectChanges();
     expect(ideas()).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('.hero')).toBeNull();
+    expect(location.hash).toBe('#ideas');
+    expect(document.title).toBe('Buzón de ideas | VitaTools');
 
-    app['query'].set('not');
+    app['goHome']();
     fixture.detectChanges();
     expect(ideas()).toBeNull();
-
-    app['openFamily']('healthtools');
-    fixture.detectChanges();
-    expect(ideas()).toBeNull();
+    expect(location.hash).toBe('');
   });
 
   it('dresses the page of a family in its own landscape, and only that page', () => {

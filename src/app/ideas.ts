@@ -22,7 +22,7 @@ const STATUS_NAMES: Record<IdeaStatus, string> = {
   DECLINED: 'Descartada',
 };
 
-/** Buzón de ideas de la portada: lo lee cualquiera, escribe quien tiene cuenta y decide la administración. */
+/** Buzón de ideas, en el menú de la cuenta: lo lee cualquiera, escribe quien tiene cuenta y decide la administración. */
 @Component({
   selector: 'app-ideas',
   imports: [DatePipe],
