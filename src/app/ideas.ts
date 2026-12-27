@@ -50,6 +50,9 @@ export class Ideas {
   /** Idea que se va a borrar, a falta de confirmarlo. */
   protected readonly deleting = signal<string | null>(null);
 
+  /** Idea que se está cambiando. */
+  protected readonly editing = signal<string | null>(null);
+
   private readonly api = inject(IdeasService);
   private readonly destroyRef = inject(DestroyRef);
   private reading: Subscription | null = null;
@@ -120,6 +123,34 @@ export class Ideas {
         ),
       () => (select.value = idea.status),
     );
+  }
+
+  protected startEdit(idea: Idea): void {
+    this.deleting.set(null);
+    this.problem.set('');
+    this.editing.set(idea.id);
+  }
+
+  protected edit(
+    event: Event,
+    idea: Idea,
+    text: HTMLTextAreaElement,
+    alias: HTMLInputElement,
+  ): void {
+    event.preventDefault();
+    if (!text.value.trim()) {
+      text.focus();
+      return;
+    }
+    this.run(this.api.edit(idea.id, text.value, alias.value), (changed) => {
+      this.editing.set(null);
+      this.ideas.update((list) => list.map((i) => (i.id === idea.id ? changed : i)));
+    });
+  }
+
+  /** Quien decide no pierde lo decidido al corregir lo suyo. */
+  protected losesDecision(idea: Idea): boolean {
+    return !this.admin() && idea.status !== 'NEW';
   }
 
   protected remove(idea: Idea): void {

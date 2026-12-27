@@ -49,7 +49,40 @@
         <ul>
           @for (idea of ideas(); track idea.id) {
             <li class="panel idea">
-              <p class="text">{{ idea.text }}</p>
+              @if (editing() === idea.id) {
+                <form class="composer" (submit)="edit($event, idea, newText, newAlias)">
+                  <label [attr.for]="'edit-text-' + idea.id">Cambia tu idea</label>
+                  <textarea
+                    #newText
+                    [id]="'edit-text-' + idea.id"
+                    rows="4"
+                    maxlength="1000"
+                    [value]="idea.text"
+                  ></textarea>
+                  <label [attr.for]="'edit-alias-' + idea.id"
+                    >Cómo firmas <span class="optional">(opcional)</span></label
+                  >
+                  <input
+                    #newAlias
+                    [id]="'edit-alias-' + idea.id"
+                    type="text"
+                    maxlength="30"
+                    autocomplete="nickname"
+                    [value]="idea.alias ?? ''"
+                  />
+                  @if (losesDecision(idea)) {
+                    <p class="hint">
+                      Si cambias el texto, volverá a «Nueva» para que la revisemos otra vez.
+                    </p>
+                  }
+                  <div class="tools">
+                    <button class="send" type="submit" [disabled]="busy()">Guardar</button>
+                    <button type="button" (click)="editing.set(null)">Cancelar</button>
+                  </div>
+                </form>
+              } @else {
+                <p class="text">{{ idea.text }}</p>
+              }
               <div class="meta">
                 <span class="status" [attr.data-status]="idea.status">{{
                   statusNames[idea.status]
@@ -64,8 +97,11 @@
                 <time [attr.datetime]="idea.createdAt">{{
                   idea.createdAt | date: 'dd/MM/yyyy'
                 }}</time>
+                @if (idea.editedAt) {
+                  <span>Editada</span>
+                }
               </div>
-              @if (admin() || idea.mine) {
+              @if ((admin() || idea.mine) && editing() !== idea.id) {
                 <div class="tools">
                   @if (admin()) {
                     <select
@@ -89,6 +125,15 @@
                     </button>
                     <button type="button" (click)="deleting.set(null)">No</button>
                   } @else {
+                    @if (idea.mine) {
+                      <button
+                        type="button"
+                        [attr.aria-label]="'Editar la idea: ' + idea.text"
+                        (click)="startEdit(idea)"
+                      >
+                        Editar
+                      </button>
+                    }
                     <button
                       type="button"
                       [attr.aria-label]="'Borrar la idea: ' + idea.text"
