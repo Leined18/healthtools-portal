@@ -12,11 +12,18 @@ const IDEA: Idea = {
   guest: false,
   status: 'NEW',
   createdAt: '2026-12-27T00:00:00Z',
+  editedAt: null,
   mine: false,
 };
 
 describe('Ideas', () => {
-  const api = { list: vi.fn(), propose: vi.fn(), changeStatus: vi.fn(), delete: vi.fn() };
+  const api = {
+    list: vi.fn(),
+    propose: vi.fn(),
+    edit: vi.fn(),
+    changeStatus: vi.fn(),
+    delete: vi.fn(),
+  };
   let fixture: ComponentFixture<Ideas>;
   const element = () => fixture.nativeElement as HTMLElement;
 
@@ -93,14 +100,46 @@ describe('Ideas', () => {
   it('asks before deleting', () => {
     show({ authenticated: true }, [{ ...IDEA, mine: true }]);
     api.delete.mockReturnValue(of(undefined));
-    element().querySelector<HTMLButtonElement>('.tools button')!.click();
+    const button = () =>
+      element().querySelector<HTMLButtonElement>('.tools button:not([aria-label^=Editar])')!;
+    button().click();
     fixture.detectChanges();
     expect(api.delete).not.toHaveBeenCalled();
 
-    element().querySelector<HTMLButtonElement>('.tools button')!.click();
+    button().click();
     fixture.detectChanges();
     expect(api.delete).toHaveBeenCalledWith('1');
     expect(element().querySelector('.idea')).toBeNull();
+  });
+
+  it('lets people change what they wrote, and only that', () => {
+    const mine: Idea = { ...IDEA, mine: true, alias: 'Ana', status: 'ACCEPTED' };
+    show({ authenticated: true, admin: false }, [mine, { ...IDEA, id: '2', text: 'De otra' }]);
+    const edit = element().querySelectorAll<HTMLButtonElement>('[aria-label^=Editar]');
+    expect(edit.length).toBe(1);
+    edit[0].click();
+    fixture.detectChanges();
+
+    const form = element().querySelector<HTMLFormElement>('.idea form')!;
+    const box = form.querySelector('textarea')!;
+    expect(box.value).toBe('Un modo oscuro');
+    expect(form.textContent).toContain('volverá a «Nueva»');
+
+    box.value = ' ';
+    form.dispatchEvent(new Event('submit'));
+    expect(api.edit).not.toHaveBeenCalled();
+
+    api.edit.mockReturnValue(
+      of({ ...mine, text: 'Un modo claro', status: 'NEW', editedAt: '2026-12-28T00:00:00Z' }),
+    );
+    box.value = 'Un modo claro';
+    form.dispatchEvent(new Event('submit'));
+    fixture.detectChanges();
+
+    expect(api.edit).toHaveBeenCalledWith('1', 'Un modo claro', 'Ana');
+    expect(element().querySelector('.idea form')).toBeNull();
+    expect(element().querySelector('.idea')!.textContent).toContain('Un modo claro');
+    expect(element().querySelector('.idea')!.textContent).toContain('Editada');
   });
 
   it('explains errors without showing the internal ones', () => {

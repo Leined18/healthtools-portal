@@ -200,7 +200,7 @@ textarea {
     width: auto;
   }
 
-  button {
+  button:not(.send) {
     min-height: var(--ht-target-min);
     padding: 0 var(--ht-space-2);
     color: var(--ht-color-text);
@@ -216,6 +216,10 @@ textarea {
       margin-left: calc(-1 * var(--ht-space-2));
     }
   }
+}
+
+.tools .send {
+  margin-top: 0;
 }
 
 .more {

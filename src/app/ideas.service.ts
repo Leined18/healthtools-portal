@@ -20,6 +20,8 @@ export interface Idea {
   guest: boolean;
   status: IdeaStatus;
   createdAt: string;
+  /** Cuándo la cambió quien la escribió; null si sigue como se envió. */
+  editedAt: string | null;
   /** La escribió quien mira. */
   mine: boolean;
 }
@@ -48,6 +50,13 @@ export class IdeasService {
     const post = (headers?: HttpHeaders) =>
       this.http.post<Idea>(this.url, { text, alias }, { headers });
     return authenticated ? this.withSession(post) : post();
+  }
+
+  /** Solo quien la escribió. Si ya estaba decidida, puede volver a «Nueva». */
+  edit(id: string, text: string, alias: string): Observable<Idea> {
+    return this.withSession((headers) =>
+      this.http.put<Idea>(`${this.url}/${id}`, { text, alias }, { headers }),
+    );
   }
 
   changeStatus(id: string, status: IdeaStatus): Observable<Idea> {
