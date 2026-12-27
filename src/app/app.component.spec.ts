@@ -89,6 +89,21 @@ describe('App', () => {
     expect(getCurrentProfile).toHaveBeenCalledTimes(2);
   });
 
+  it('asks for a name only to who has none, and not again after «Ahora no»', () => {
+    const question = () => fixture.nativeElement.querySelector('app-ask-name');
+    HTMLDialogElement.prototype.showModal ??= () => undefined;
+    expect(question()).toBeNull();
+
+    const noName = { subject: '1', name: 'ana@example.org', email: null, roles: [] };
+    app['profile'].set({ ...noName, needsName: true });
+    fixture.detectChanges();
+    expect(question()).not.toBeNull();
+
+    question().querySelector('dialog').dispatchEvent(new Event('close'));
+    fixture.detectChanges();
+    expect(question()).toBeNull();
+  });
+
   it('opens the ideas box from the menu, on its own page, and goes back home', () => {
     const ideas = () => fixture.nativeElement.querySelector('app-ideas');
     expect(ideas()).toBeNull();
