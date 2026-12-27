@@ -6,6 +6,7 @@ describe('moduleCard', () => {
 
   it('traduce el icono del manifiesto a un trazo y no pinta los que no conoce', () => {
     expect(moduleCard({ ...base, icon: 'box' }).icon).toMatch(/^M/);
+    expect(moduleCard({ ...base, icon: 'food' }).icon).toMatch(/^M/);
     expect(moduleCard({ ...base, icon: 'otro' }).icon).toBeUndefined();
     expect(moduleCard(base).icon).toBeUndefined();
   });
