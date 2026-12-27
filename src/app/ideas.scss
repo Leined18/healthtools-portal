@@ -1,0 +1,240 @@
+:host {
+  display: block;
+}
+
+.ideas,
+.heading {
+  display: grid;
+  gap: var(--ht-space-5);
+}
+
+.heading {
+  gap: var(--ht-space-2);
+
+  h2 {
+    margin: 0;
+    font-size: clamp(2rem, 1.4rem + 2vw, 3rem);
+    letter-spacing: -0.03em;
+  }
+
+  p {
+    max-width: 60ch;
+    margin: 0;
+    color: var(--ht-color-text-muted);
+  }
+}
+
+// Mismo brillo de marca que en la portada.
+.glow-text {
+  color: var(--ht-color-primary);
+  background: var(--ht-gradient-brand);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  align-items: start;
+  gap: var(--ht-space-5);
+}
+
+.panel {
+  padding: var(--ht-space-5);
+  background: var(--ht-glass-bg);
+  border: 1px solid var(--ht-glass-border);
+  border-radius: var(--ht-radius-lg);
+  backdrop-filter: blur(var(--ht-glass-blur));
+}
+
+.composer {
+  display: grid;
+  gap: var(--ht-space-2);
+
+  label {
+    font-weight: var(--ht-weight-semibold);
+  }
+
+  input {
+    margin-bottom: var(--ht-space-2);
+  }
+}
+
+.optional,
+.hint {
+  color: var(--ht-color-text-muted);
+  font-size: var(--ht-text-sm);
+  font-weight: var(--ht-weight-regular, 400);
+}
+
+.hint,
+.invite,
+.sent,
+.text,
+.problem,
+.empty {
+  margin: 0;
+}
+
+.invite {
+  margin-bottom: var(--ht-space-3);
+}
+
+.sent:empty {
+  display: none;
+}
+
+textarea,
+input,
+select {
+  width: 100%;
+  min-height: var(--ht-target-min);
+  padding: var(--ht-space-2) var(--ht-space-3);
+  color: var(--ht-color-text);
+  background: var(--ht-color-surface);
+  border: 1px solid var(--ht-color-border);
+  border-radius: var(--ht-radius-md);
+  font: inherit;
+}
+
+textarea {
+  resize: vertical;
+}
+
+.send {
+  min-height: var(--ht-target-min);
+  margin-top: var(--ht-space-2);
+  padding: 0 var(--ht-space-5);
+  justify-self: start;
+  color: var(--ht-color-text-on-accent);
+  background: var(--ht-color-accent);
+  border: 0;
+  border-radius: var(--ht-radius-full);
+  font: inherit;
+  font-weight: var(--ht-weight-semibold);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--ht-color-accent-strong);
+  }
+
+  &:disabled {
+    cursor: progress;
+    opacity: 0.6;
+  }
+}
+
+.board {
+  display: grid;
+  gap: var(--ht-space-3);
+
+  ul {
+    display: grid;
+    gap: var(--ht-space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+}
+
+.idea {
+  display: grid;
+  gap: var(--ht-space-3);
+  padding: var(--ht-space-4);
+}
+
+.text {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.meta,
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ht-space-2) var(--ht-space-3);
+  color: var(--ht-color-text-muted);
+  font-size: var(--ht-text-sm);
+}
+
+.status {
+  padding: 0.15rem var(--ht-space-3);
+  color: var(--ht-color-text);
+  border: 1px solid var(--ht-glass-border);
+  border-radius: var(--ht-radius-full);
+  font-weight: var(--ht-weight-semibold);
+
+  &[data-status='ACCEPTED'] {
+    color: var(--ht-color-primary);
+    border-color: currentColor;
+  }
+
+  &[data-status='DONE'] {
+    color: var(--ht-color-success);
+    border-color: currentColor;
+  }
+
+  &[data-status='DECLINED'] {
+    color: var(--ht-color-text-muted);
+  }
+}
+
+.tools {
+  select {
+    width: auto;
+  }
+
+  button {
+    min-height: var(--ht-target-min);
+    padding: 0 var(--ht-space-2);
+    color: var(--ht-color-text);
+    background: none;
+    border: 0;
+    font: inherit;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+
+    // Alineado con el texto cuando es lo único de la fila.
+    &:first-child {
+      margin-left: calc(-1 * var(--ht-space-2));
+    }
+  }
+}
+
+.more {
+  min-height: var(--ht-target-min);
+  padding: 0 var(--ht-space-4);
+  justify-self: start;
+  color: var(--ht-color-text);
+  background: transparent;
+  border: 1px solid var(--ht-color-border);
+  border-radius: var(--ht-radius-full);
+  font: inherit;
+  font-weight: var(--ht-weight-semibold);
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--ht-color-text);
+  }
+}
+
+.problem {
+  padding: var(--ht-space-3) var(--ht-space-4);
+  color: var(--ht-color-danger);
+  background: var(--ht-color-danger-soft);
+  border: 1px solid var(--ht-color-danger-border);
+  border-radius: var(--ht-radius-md);
+}
+
+.empty {
+  color: var(--ht-color-text-muted);
+}
+
+@media (max-width: 900px) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
