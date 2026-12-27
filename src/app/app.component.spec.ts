@@ -5,6 +5,7 @@ import { of, Subject } from 'rxjs';
 import { App } from './app.component';
 import { AuthenticatedProfileService } from './authenticated-profile.service';
 import { EmbeddedAppBridge } from './embedded-app-bridge';
+import { IdeasService } from './ideas.service';
 import { ModuleCatalogItem, ModuleCatalogService } from './module-catalog.service';
 import { NativeAuth } from './shell/native-auth.service';
 import { SearchResponse, UniversalSearchService } from './universal-search.service';
@@ -23,7 +24,7 @@ describe('App', () => {
   beforeEach(() => {
     history.replaceState(null, '', '/');
     search.mockReset();
-    getCurrentProfile.mockReset().mockReturnValue(of({ name: 'Ana', email: null }));
+    getCurrentProfile.mockReset().mockReturnValue(of({ name: 'Ana', email: null, roles: [] }));
     TestBed.configureTestingModule({
       providers: [
         { provide: AuthService, useValue: { isAuthenticated$: of(true) } },
@@ -34,6 +35,10 @@ describe('App', () => {
         {
           provide: ModuleCatalogService,
           useValue: { getModules: () => of(MODULES.map((module) => ({ ...module }))) },
+        },
+        {
+          provide: IdeasService,
+          useValue: { list: () => of({ items: [], totalItems: 0, totalPages: 0 }) },
         },
         { provide: UniversalSearchService, useValue: { search } },
         { provide: AuthenticatedProfileService, useValue: { getCurrentProfile } },
@@ -82,6 +87,19 @@ describe('App', () => {
     fixture.detectChanges();
 
     expect(getCurrentProfile).toHaveBeenCalledTimes(2);
+  });
+
+  it('shows the ideas box only on the front page', () => {
+    const ideas = () => fixture.nativeElement.querySelector('app-ideas');
+    expect(ideas()).not.toBeNull();
+
+    app['query'].set('not');
+    fixture.detectChanges();
+    expect(ideas()).toBeNull();
+
+    app['openFamily']('healthtools');
+    fixture.detectChanges();
+    expect(ideas()).toBeNull();
   });
 
   it('dresses the page of a family in its own landscape, and only that page', () => {

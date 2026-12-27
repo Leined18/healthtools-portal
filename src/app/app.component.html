@@ -235,6 +235,10 @@
           <p class="family-notice">{{ notice }}</p>
         }
       </section>
+
+      @if (home()) {
+        <app-ideas [authenticated]="authenticated()" [admin]="isAdmin()" (login)="login()" />
+      }
     </main>
 
     <footer class="page-footer">

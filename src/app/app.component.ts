@@ -25,6 +25,7 @@ import { ModuleCatalogItem, ModuleCatalogService } from './module-catalog.servic
 import { AccountMenu } from './account-menu';
 import { LaunchCard, LaunchCards } from './launch-cards';
 import { FamilyScene } from './family-scene';
+import { Ideas } from './ideas';
 import { groupByFamily, platformModules, searchModules } from './module-families';
 import { moduleCard } from './module-icons';
 import {
@@ -39,7 +40,7 @@ import { NativeAuth } from './shell/native-auth.service';
 import { isNativeShell, isReloadShortcut, serverOrigin } from './shell/shell';
 
 @Component({
-  imports: [SkyScene, FamilyScene, SearchResults, LaunchCards, AccountMenu],
+  imports: [SkyScene, FamilyScene, SearchResults, LaunchCards, AccountMenu, Ideas],
   selector: 'app-root',
   styleUrl: './app.component.scss',
   templateUrl: './app.component.html',
@@ -107,6 +108,12 @@ export class App implements OnInit {
     () => this.contentSearch() && this.search().kind !== 'idle',
   );
   protected readonly filtering = computed(() => !!this.query().trim() && !this.showResults());
+  /** La portada tal cual, sin familia abierta ni búsqueda: ahí va el buzón de ideas. */
+  protected readonly home = computed(
+    () => !this.familySlug() && !this.filtering() && !this.showResults(),
+  );
+  /** Solo decide qué botones se ven: los permisos los comprueba el servidor. */
+  protected readonly isAdmin = computed(() => !!this.profile()?.roles.includes('ADMIN'));
   /** Módulos de la página: los de la familia abierta o, al buscar en la portada, los de todas. */
   protected readonly visibleModules = computed(() => {
     const family = this.family();
