@@ -16,13 +16,14 @@ import { Observable, Subscription } from 'rxjs';
 import { Idea, IdeasService, IdeaStatus } from './ideas.service';
 
 const STATUS_NAMES: Record<IdeaStatus, string> = {
+  PENDING: 'Por revisar',
   NEW: 'Nueva',
   ACCEPTED: 'Aceptada',
   DONE: 'Hecha',
   DECLINED: 'Descartada',
 };
 
-/** Buzón de ideas, en el menú de la cuenta: lo lee cualquiera, escribe quien tiene cuenta y decide la administración. */
+/** Buzón de ideas, en su propia página: cualquiera lee y escribe, y decide la administración. */
 @Component({
   selector: 'app-ideas',
   imports: [DatePipe],
@@ -41,7 +42,8 @@ export class Ideas {
   protected readonly more = signal(false);
   protected readonly loading = signal(true);
   protected readonly busy = signal(false);
-  protected readonly sent = signal(false);
+  /** Qué fue de la última idea enviada: publicada o a la espera de revisión. */
+  protected readonly sent = signal<'published' | 'pending' | null>(null);
   /** Fallo al leer el buzón y fallo al hacer algo en él: cada uno se ve en su sitio. */
   protected readonly loadProblem = signal('');
   protected readonly problem = signal('');
@@ -95,10 +97,14 @@ export class Ideas {
       text.focus();
       return;
     }
-    this.sent.set(false);
-    this.run(this.api.propose(text.value, alias.value), (idea) => {
+    this.sent.set(null);
+    this.run(this.api.propose(text.value, alias.value, this.authenticated()), (idea) => {
       text.value = '';
-      this.sent.set(true);
+      if (idea.status === 'PENDING') {
+        this.sent.set('pending');
+        return;
+      }
+      this.sent.set('published');
       this.ideas.update((list) => [idea, ...list]);
     });
   }

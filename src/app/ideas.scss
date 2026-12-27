@@ -72,16 +72,11 @@
 }
 
 .hint,
-.invite,
 .sent,
 .text,
 .problem,
 .empty {
   margin: 0;
-}
-
-.invite {
-  margin-bottom: var(--ht-space-3);
 }
 
 .sent:empty {
@@ -128,6 +123,17 @@ textarea {
   }
 }
 
+.link {
+  padding: 0;
+  color: var(--ht-color-primary);
+  background: none;
+  border: 0;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
 .board {
   display: grid;
   gap: var(--ht-space-3);
@@ -168,6 +174,11 @@ textarea {
   border: 1px solid var(--ht-glass-border);
   border-radius: var(--ht-radius-full);
   font-weight: var(--ht-weight-semibold);
+
+  &[data-status='PENDING'] {
+    color: var(--ht-color-warning);
+    border-color: currentColor;
+  }
 
   &[data-status='ACCEPTED'] {
     color: var(--ht-color-primary);

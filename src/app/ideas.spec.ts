@@ -9,6 +9,7 @@ const IDEA: Idea = {
   text: 'Un modo oscuro',
   alias: null,
   staff: false,
+  guest: false,
   status: 'NEW',
   createdAt: '2026-12-27T00:00:00Z',
   mine: false,
@@ -30,11 +31,11 @@ describe('Ideas', () => {
 
   beforeEach(() => Object.values(api).forEach((mock) => mock.mockReset()));
 
-  it('lets anyone read, and asks for an account to write', () => {
+  it('lets anyone read and write, but not decide', () => {
     show({});
     expect(element().textContent).toContain('Un modo oscuro');
     expect(element().textContent).toContain('Sin firma');
-    expect(element().querySelector('textarea')).toBeNull();
+    expect(element().querySelector('textarea')).not.toBeNull();
     expect(element().querySelector('.tools')).toBeNull();
   });
 
@@ -46,9 +47,21 @@ describe('Ideas', () => {
     element().querySelector('form')!.dispatchEvent(new Event('submit'));
     fixture.detectChanges();
 
-    expect(api.propose).toHaveBeenCalledWith('Recetas', '');
+    expect(api.propose).toHaveBeenCalledWith('Recetas', '', true);
     expect(element().querySelector('.text')!.textContent).toBe('Recetas');
     expect(box.value).toBe('');
+  });
+
+  it('tells a guest that the idea waits for a review, and does not show it as published', () => {
+    show({});
+    api.propose.mockReturnValue(of({ ...IDEA, id: '2', guest: true, status: 'PENDING' }));
+    element().querySelector('textarea')!.value = 'Recetas';
+    element().querySelector('form')!.dispatchEvent(new Event('submit'));
+    fixture.detectChanges();
+
+    expect(api.propose).toHaveBeenCalledWith('Recetas', '', false);
+    expect(element().querySelector('.sent')!.textContent).toContain('cuando la revisemos');
+    expect(element().querySelectorAll('.idea').length).toBe(1);
   });
 
   it('keeps what was written when the server says no', () => {

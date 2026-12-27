@@ -65,6 +65,21 @@
           (logout)="logout()"
         />
       } @else {
+        @if (!ideasOpen()) {
+          <button
+            class="ghost-button"
+            type="button"
+            aria-label="Buzón de ideas"
+            (click)="openIdeas()"
+          >
+            <svg class="ideas-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M9 18h6M10 21h4M8.5 14.5a6 6 0 1 1 7 0c-.6.5-1 1.2-1 2h-5c0-.8-.4-1.5-1-2Z"
+              />
+            </svg>
+            <span class="hide-small">Buzón de ideas</span>
+          </button>
+        }
         <button class="accent-button" type="button" (click)="login()">Iniciar sesión</button>
       }
     </div>
