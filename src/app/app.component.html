@@ -124,14 +124,17 @@
             <span class="spinner" aria-hidden="true"></span> Abriendo {{ module.name }}…
           </p>
         }
-        <iframe
-          #frame
-          class="module-frame"
-          [class.ready]="moduleReady()"
-          [src]="moduleUrl"
-          [title]="'Módulo ' + module.name"
-          (load)="moduleLoaded(frame)"
-        ></iframe>
+        <!-- Un marco nuevo por módulo: así «atrás» cambia a la vez el módulo y la dirección. -->
+        @for (url of [moduleUrl]; track url) {
+          <iframe
+            #frame
+            class="module-frame"
+            [class.ready]="moduleReady()"
+            [src]="url"
+            [title]="'Módulo ' + module.name"
+            (load)="moduleLoaded(frame)"
+          ></iframe>
+        }
       } @else {
         <div class="notice notice-danger" role="alert">
           La dirección de este módulo no es válida. Avisa a quien administra la plataforma.
