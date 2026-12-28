@@ -2,9 +2,9 @@ name: Android
 
 # App móvil (Capacitor) con el portal empaquetado (ADR-004 del paraguas).
 # En cada PR: compila el APK de depuración. Al fusionar en main, al etiquetar vX.Y.Z o a mano: además lo
-# guarda como artefacto descargable (14 días) para instalarlo en un móvil Android.
-# La URL del servidor sale de la variable del repo HEALTHTOOLS_SERVER_URL; sin ella, http://localhost:8080
-# (servidor local con `adb reverse tcp:8080 tcp:8080`).
+# guarda como artefacto (14 días). Desde main lo publica en un enlace fijo, sin cuenta de GitHub:
+# https://github.com/Leined18/healthtools-portal/releases/download/android/VitaTools.apk
+# El APK se conecta a https://vitatools.es, salvo que la variable del repo HEALTHTOOLS_SERVER_URL diga otra cosa.
 
 on:
   push:
@@ -52,7 +52,7 @@ jobs:
           echo "Versión: $version"
       - name: Interfaz para la app instalada
         env:
-          HEALTHTOOLS_SERVER_URL: ${{ vars.HEALTHTOOLS_SERVER_URL }}
+          HEALTHTOOLS_SERVER_URL: ${{ vars.HEALTHTOOLS_SERVER_URL || 'https://vitatools.es' }}
         run: npm run build:native
       - run: npx cap sync android
       - name: Compilar APK
@@ -68,3 +68,26 @@ jobs:
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
+
+  publicar:
+    name: Publicar el APK
+    needs: apk
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: health-tools-android
+      - name: Sustituir el APK del enlace fijo
+        run: |
+          mv app-debug.apk VitaTools.apk
+          gh release view android > /dev/null 2>&1 || gh release create android --target "$GITHUB_SHA" \
+            --latest=false --title 'VitaTools para Android' \
+            --notes 'Descarga VitaTools.apk en el móvil y ábrelo para instalarlo. Se conecta a https://vitatools.es.'
+          gh release upload android VitaTools.apk --clobber
