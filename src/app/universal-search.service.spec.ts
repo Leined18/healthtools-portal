@@ -3,7 +3,8 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { AuthService } from '@auth0/auth0-angular';
 import { of } from 'rxjs';
-import { isSafeLink, UniversalSearchService } from './universal-search.service';
+import { isSafeLink } from './place';
+import { UniversalSearchService } from './universal-search.service';
 
 describe('UniversalSearchService', () => {
   it('busca en todo desde la portada y solo en su familia desde una página', () => {

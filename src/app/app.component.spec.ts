@@ -20,8 +20,11 @@ const MODULES = [
 describe('App', () => {
   const search = vi.fn();
   const getCurrentProfile = vi.fn();
+  const login = vi.fn();
+  const appState$ = new Subject<{ target?: string }>();
   let fixture: ComponentFixture<App>;
   let app: App;
+  const element = () => fixture.nativeElement as HTMLElement;
 
   beforeEach(() => {
     history.replaceState(null, '', '/');
@@ -29,8 +32,8 @@ describe('App', () => {
     getCurrentProfile.mockReset().mockReturnValue(of({ name: 'Ana', email: null, roles: [] }));
     TestBed.configureTestingModule({
       providers: [
-        { provide: AuthService, useValue: { isAuthenticated$: of(true) } },
-        { provide: NativeAuth, useValue: { start: () => undefined } },
+        { provide: AuthService, useValue: { isAuthenticated$: of(true), appState$ } },
+        { provide: NativeAuth, useValue: { start: () => undefined, login } },
         { provide: EmbeddedAppBridge, useValue: { start: () => undefined } },
         { provide: SwUpdate, useValue: { isEnabled: false } },
         // Una lista nueva en cada lectura, como la de verdad.
@@ -77,6 +80,33 @@ describe('App', () => {
     fixture.detectChanges();
 
     expect(app['selectedModuleUrl']()).toBe(url);
+  });
+
+  it('comes back from the login to the very same place', () => {
+    login.mockReturnValue(of(undefined));
+    app['openModule'](MODULES[0], '#ficha/a-1');
+    fixture.detectChanges();
+    expect(location.hash).toBe('#notas/ficha/a-1');
+    app['login']();
+    expect(login).toHaveBeenCalledWith('/#notas/ficha/a-1');
+
+    app['goHome']();
+    appState$.next({ target: '/#notas/ficha/a-1' });
+    fixture.detectChanges();
+    expect(app['selectedModule']()?.id).toBe('notas');
+    expect(element().querySelector('iframe')!.src).toMatch(/\/apps\/notas\/#ficha\/a-1$/);
+
+    app['goHome']();
+    appState$.next({ target: 'https://otro.sitio/#notas' });
+    expect(app['selectedModule']()).toBeNull();
+  });
+
+  it('writes in the address where the person is inside the module', () => {
+    app['openModuleById']('notas');
+    app['noteEntry']('#ficha/b-2');
+    expect(location.hash).toBe('#notas/ficha/b-2');
+    app['noteEntry']('');
+    expect(location.hash).toBe('#notas');
   });
 
   it('says in the tab title where you are', () => {

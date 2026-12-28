@@ -125,11 +125,12 @@
           </p>
         }
         <iframe
+          #frame
           class="module-frame"
           [class.ready]="moduleReady()"
           [src]="moduleUrl"
           [title]="'Módulo ' + module.name"
-          (load)="moduleReady.set(true)"
+          (load)="moduleLoaded(frame)"
         ></iframe>
       } @else {
         <div class="notice notice-danger" role="alert">
@@ -139,7 +140,12 @@
     </main>
   } @else if (ideasOpen()) {
     <main id="contenido" class="launcher" tabindex="-1">
-      <app-ideas [authenticated]="authenticated()" [admin]="isAdmin()" (login)="login()" />
+      <app-ideas
+        [authenticated]="authenticated()"
+        [admin]="isAdmin()"
+        [modules]="modules()"
+        (login)="login()"
+      />
     </main>
   } @else {
     <main id="contenido" class="launcher" tabindex="-1">
