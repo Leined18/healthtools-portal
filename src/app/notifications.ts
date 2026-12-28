@@ -1,10 +1,12 @@
 import { DatePipe } from '@angular/common';
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
   ElementRef,
   inject,
+  Injector,
   input,
   output,
   signal,
@@ -88,7 +90,7 @@ const MAX_ANNOUNCEMENT = 300;
         }
         @if (admin()) {
           @if (writing()) {
-            <form class="announce" (submit)="announce($event)">
+            <form #form class="announce" (submit)="announce($event)">
               <label for="announcement">Mensaje para todas las personas</label>
               <textarea
                 id="announcement"
@@ -105,9 +107,7 @@ const MAX_ANNOUNCEMENT = 300;
               </div>
             </form>
           } @else {
-            <button type="button" class="link write" (click)="writing.set(true)">
-              Avisar a todos
-            </button>
+            <button type="button" class="link write" (click)="write()">Avisar a todos</button>
           }
           @if (problem(); as message) {
             <p role="alert">{{ message }}</p>
@@ -130,6 +130,8 @@ export class Notifications {
 
   private readonly service = inject(NotificationsService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
+  private readonly form = viewChild<ElementRef<HTMLFormElement>>('form');
   private readonly trigger = viewChild.required<ElementRef<HTMLButtonElement>>('trigger');
 
   protected readonly max = MAX_ANNOUNCEMENT;
@@ -191,6 +193,19 @@ export class Notifications {
   protected choose(place: NotificationPlace): void {
     this.open.set(false);
     this.opened.emit(place);
+  }
+
+  /** Abre el mensaje para todos, listo para escribir y con «Enviar» a la vista aunque la lista sea larga. */
+  protected write(): void {
+    this.writing.set(true);
+    afterNextRender(
+      () => {
+        const form = this.form()?.nativeElement;
+        form?.querySelector('textarea')?.focus({ preventScroll: true });
+        form?.scrollIntoView?.({ block: 'end' });
+      },
+      { injector: this.injector },
+    );
   }
 
   protected announce(event: Event): void {
