@@ -27,6 +27,7 @@ import { AskName } from './ask-name';
 import { LaunchCard, LaunchCards } from './launch-cards';
 import { FamilyScene } from './family-scene';
 import { Ideas } from './ideas';
+import { Notifications } from './notifications';
 import { groupByFamily, platformModules, searchModules } from './module-families';
 import { moduleCard } from './module-icons';
 import {
@@ -41,7 +42,16 @@ import { NativeAuth } from './shell/native-auth.service';
 import { isNativeShell, isReloadShortcut, serverOrigin } from './shell/shell';
 
 @Component({
-  imports: [SkyScene, FamilyScene, SearchResults, LaunchCards, AccountMenu, AskName, Ideas],
+  imports: [
+    SkyScene,
+    FamilyScene,
+    SearchResults,
+    LaunchCards,
+    AccountMenu,
+    AskName,
+    Ideas,
+    Notifications,
+  ],
   selector: 'app-root',
   styleUrl: './app.component.scss',
   templateUrl: './app.component.html',
@@ -118,6 +128,13 @@ export class App implements OnInit {
   protected readonly askName = computed(() => !!this.profile()?.needsName && !this.nameLater());
   /** Solo decide qué botones se ven: los permisos los comprueba el servidor. */
   protected readonly isAdmin = computed(() => !!this.profile()?.roles.includes('ADMIN'));
+  /** La campana, solo para quien administra. Dentro de Administración sobra; al salir, se vuelve a leer. */
+  protected readonly notifiable = computed(
+    () =>
+      this.authenticated() &&
+      this.isAdmin() &&
+      !this.accountModules().some((module) => module.id === this.selectedModule()?.id),
+  );
   /** Módulos de la página: los de la familia abierta o, al buscar en la portada, los de todas. */
   protected readonly visibleModules = computed(() => {
     const family = this.family();
@@ -377,6 +394,18 @@ export class App implements OnInit {
     const module = this.modules().find((m) => m.id === id);
     if (module) {
       this.openModule(module);
+    }
+  }
+
+  /** Lleva a donde se decide: las ideas, en su buzón; las solicitudes de acceso, en «Usuarios» de Administración. */
+  protected openNotification(kind: 'access' | 'idea'): void {
+    if (kind === 'idea') {
+      this.openIdeas();
+      return;
+    }
+    const admin = this.accountModules().find((module) => module.id === 'admin');
+    if (admin) {
+      this.openModule(admin, '#usuarios');
     }
   }
 
