@@ -26,6 +26,14 @@ describe('SearchResults', () => {
     expect(alarm?.nextElementSibling?.classList).toContain('results-notice');
   });
 
+  it('dice qué módulos se están encendiendo', () => {
+    const view = render({ waking: ['Almacén', 'Cocina'] });
+
+    expect(view.querySelector('[role="status"]')?.textContent).toContain(
+      'Encendiendo Almacén, Cocina',
+    );
+  });
+
   it('funciona con un gateway que aún no envía señales de alarma', () => {
     const view = render({});
 

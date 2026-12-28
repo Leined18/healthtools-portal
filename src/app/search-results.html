@@ -57,6 +57,12 @@
           </section>
         }
       </div>
+      @if (state.response.waking?.length) {
+        <p class="inline-message" role="status">
+          Encendiendo {{ state.response.waking?.join(', ') }}: sus resultados saldrán aquí en unos
+          segundos.
+        </p>
+      }
       @if (state.response.unavailable.length) {
         <p class="inline-message">
           Sin respuesta ahora mismo: {{ state.response.unavailable.join(', ') }}.
