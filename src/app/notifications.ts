@@ -11,13 +11,20 @@ import {
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
-import { catchError, exhaustMap, filter, fromEvent, merge, of, skip, timer } from 'rxjs';
-import { Notification, NotificationList, NotificationsService } from './notifications.service';
+import { catchError, filter, fromEvent, merge, of, skip, switchMap, timer } from 'rxjs';
+import {
+  Notification,
+  NotificationList,
+  NotificationPlace,
+  NotificationsService,
+} from './notifications.service';
 
 /** Cada cuánto se mira si hay algo nuevo con la página a la vista. */
 const EVERY_MS = 2 * 60_000;
+/** El mismo límite que comprueba el servidor. */
+const MAX_ANNOUNCEMENT = 300;
 
-/** La campana de la barra superior: cuántas cosas esperan a la administración y cuáles son. */
+/** La campana de la barra superior: lo que espera respuesta y los avisos de quien ha entrado. */
 @Component({
   selector: 'app-notifications',
   imports: [DatePipe],
@@ -38,7 +45,7 @@ const EVERY_MS = 2 * 60_000;
       aria-controls="notifications"
       [attr.aria-expanded]="open()"
       [attr.aria-label]="label()"
-      (click)="open.set(!open())"
+      (click)="toggle()"
     >
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15L6 16ZM10 21h4" />
@@ -52,19 +59,59 @@ const EVERY_MS = 2 * 60_000;
         <h2 id="notifications-title">Notificaciones</h2>
         @if (list(); as l) {
           @for (item of l.items; track item.id) {
-            <button type="button" class="item" (click)="choose(item)">
-              <strong>{{ item.title }}</strong>
-              <span class="detail">{{ item.detail }}</span>
-              <time [attr.datetime]="item.at">{{ item.at | date: 'd/M/yyyy, H:mm' }}</time>
-            </button>
+            <article class="item" [class.new]="item.waiting || item.unread">
+              @if (item.opens; as place) {
+                <button type="button" class="title" (click)="choose(place)">
+                  {{ item.title }}
+                </button>
+              } @else {
+                <strong class="title">{{ item.title }}</strong>
+              }
+              <span class="detail" [class.whole]="item.announcement">{{ item.detail }}</span>
+              <span class="foot">
+                <time [attr.datetime]="item.at">{{ item.at | date: 'd/M/yyyy, H:mm' }}</time>
+                @if (admin() && item.announcement) {
+                  <button type="button" class="link" [disabled]="busy()" (click)="withdraw(item)">
+                    Retirar
+                  </button>
+                }
+              </span>
+            </article>
           } @empty {
-            <p>No tienes nada pendiente.</p>
+            <p>No tienes notificaciones.</p>
           }
-          @if (l.total > l.items.length) {
-            <p>Y {{ l.total - l.items.length }} más.</p>
+          @if (l.more > 0) {
+            <p>Y {{ l.more }} más por atender.</p>
           }
         } @else {
           <p>{{ failed() ? 'No se pudieron cargar. Se volverá a intentar.' : 'Cargando…' }}</p>
+        }
+        @if (admin()) {
+          @if (writing()) {
+            <form class="announce" (submit)="announce($event)">
+              <label for="announcement">Mensaje para todas las personas</label>
+              <textarea
+                id="announcement"
+                rows="3"
+                [attr.maxlength]="max"
+                [value]="draft()"
+                (input)="draft.set($any($event.target).value)"
+              ></textarea>
+              <div class="actions">
+                <button type="button" class="link" (click)="writing.set(false)">Cancelar</button>
+                <button type="submit" class="send" [disabled]="busy() || !draft().trim()">
+                  Enviar a todos
+                </button>
+              </div>
+            </form>
+          } @else {
+            <button type="button" class="link write" (click)="writing.set(true)">
+              Avisar a todos
+            </button>
+          }
+          @if (problem(); as message) {
+            <p role="alert">{{ message }}</p>
+          }
         }
       </section>
     }
@@ -72,36 +119,58 @@ const EVERY_MS = 2 * 60_000;
   `,
 })
 export class Notifications {
+  /** Quien ha entrado administra VitaTools: ve lo que espera una decisión y puede escribir a todos. */
+  readonly admin = input(false);
+  /** Tiene acceso a HomeTools: le pueden invitar a un espacio. */
+  readonly home = input(false);
   /** Si se está viendo el buzón de ideas: al entrar o salir se vuelve a mirar, porque ahí se deciden. */
   readonly inIdeas = input(false);
-  /** Quiere atenderla: las solicitudes se deciden en Administración y las ideas, en el buzón. */
-  readonly opened = output<Notification['kind']>();
+  /** Quiere ir a donde se atiende o se ve. */
+  readonly opened = output<NotificationPlace>();
 
   private readonly service = inject(NotificationsService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly trigger = viewChild.required<ElementRef<HTMLButtonElement>>('trigger');
 
+  protected readonly max = MAX_ANNOUNCEMENT;
   protected readonly open = signal(false);
   protected readonly list = signal<NotificationList | null>(null);
   protected readonly failed = signal(false);
-  protected readonly total = computed(() => this.list()?.total ?? 0);
+  protected readonly writing = signal(false);
+  protected readonly draft = signal('');
+  protected readonly busy = signal(false);
+  protected readonly problem = signal<string | null>(null);
+  /** Hasta qué fecha ha visto los avisos en esta visita: en la lista siguen marcados como nuevos, pero ya no cuentan. */
+  private readonly seenUntil = signal('');
+
+  protected readonly total = computed(() => {
+    const list = this.list();
+    return list
+      ? list.more + list.items.filter((item) => item.waiting || this.isUnseen(item)).length
+      : 0;
+  });
   protected readonly label = computed(() => {
     const total = this.total();
     return total === 0
       ? 'Notificaciones'
-      : `Notificaciones: ${total} ${total === 1 ? 'pendiente' : 'pendientes'}`;
+      : `Notificaciones: ${total} ${total === 1 ? 'nueva' : 'nuevas'}`;
   });
+  private readonly context = computed(() => `${this.inIdeas()} ${this.admin()} ${this.home()}`);
 
   constructor() {
     // Al abrir la página, al volver a ella y cada poco mientras se ve. Si falla, se queda lo último que se supo.
     merge(
       timer(0, EVERY_MS),
-      toObservable(this.inIdeas).pipe(skip(1)),
+      toObservable(this.context).pipe(skip(1)),
       fromEvent(document, 'visibilitychange'),
     )
       .pipe(
         filter(() => document.visibilityState === 'visible'),
-        exhaustMap(() => this.service.pending().pipe(catchError(() => of(null)))),
+        switchMap(() =>
+          this.service
+            .load({ admin: this.admin(), home: this.home() })
+            .pipe(catchError(() => of(null))),
+        ),
         takeUntilDestroyed(),
       )
       .subscribe((list) => {
@@ -112,13 +181,60 @@ export class Notifications {
       });
   }
 
-  protected choose(item: Notification): void {
+  protected toggle(): void {
+    this.open.update((open) => !open);
+    if (this.open()) {
+      this.markSeen();
+    }
+  }
+
+  protected choose(place: NotificationPlace): void {
     this.open.set(false);
-    this.opened.emit(item.kind);
+    this.opened.emit(place);
+  }
+
+  protected announce(event: Event): void {
+    event.preventDefault();
+    const text = this.draft().trim();
+    if (!text || this.busy()) {
+      return;
+    }
+    this.busy.set(true);
+    this.problem.set(null);
+    this.service.announce(text).subscribe({
+      next: (sent) => {
+        this.busy.set(false);
+        this.writing.set(false);
+        this.draft.set('');
+        this.list.update((list) => {
+          const items = list?.items ?? [];
+          const waiting = items.filter((item) => item.waiting);
+          const notices = items.filter((item) => !item.waiting);
+          return { items: [...waiting, sent, ...notices], more: list?.more ?? 0 };
+        });
+        this.markSeen();
+      },
+      error: () => this.fail('No se pudo enviar. Inténtalo de nuevo.'),
+    });
+  }
+
+  protected withdraw(item: Notification): void {
+    this.busy.set(true);
+    this.problem.set(null);
+    this.service.withdraw(item.id).subscribe({
+      next: () => {
+        this.busy.set(false);
+        this.list.update(
+          (list) => list && { ...list, items: list.items.filter(({ id }) => id !== item.id) },
+        );
+      },
+      error: () => this.fail('No se pudo retirar. Inténtalo de nuevo.'),
+    });
   }
 
   protected closeIfOutside(event: Event): void {
-    if (!this.host.nativeElement.contains(event.target as Node)) {
+    // El camino, y no el destino: al pulsar «Avisar a todos» el botón desaparece antes de que el clic llegue aquí.
+    if (!event.composedPath().includes(this.host.nativeElement)) {
       this.open.set(false);
     }
   }
@@ -128,5 +244,27 @@ export class Notifications {
       this.open.set(false);
       this.trigger().nativeElement.focus();
     }
+  }
+
+  private markSeen(): void {
+    const newest = this.list()
+      ?.items.filter((item) => this.isUnseen(item))
+      .map(({ at }) => at)
+      .sort()
+      .at(-1);
+    if (newest) {
+      this.seenUntil.set(newest);
+      // Si falla, la próxima visita los vuelve a contar.
+      this.service.markSeen(newest).subscribe({ error: () => undefined });
+    }
+  }
+
+  private isUnseen(item: Notification): boolean {
+    return item.unread && item.at > this.seenUntil();
+  }
+
+  private fail(message: string): void {
+    this.busy.set(false);
+    this.problem.set(message);
   }
 }

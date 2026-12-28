@@ -56,7 +56,12 @@
         </svg>
       </button>
       @if (notifiable()) {
-        <app-notifications [inIdeas]="ideasOpen()" (opened)="openNotification($event)" />
+        <app-notifications
+          [admin]="isAdmin()"
+          [home]="hasHome()"
+          [inIdeas]="ideasOpen()"
+          (opened)="openNotification($event)"
+        />
       }
       @if (authenticated()) {
         <app-account-menu

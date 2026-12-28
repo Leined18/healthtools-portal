@@ -44,7 +44,7 @@ describe('App', () => {
         },
         {
           provide: NotificationsService,
-          useValue: { pending: () => of({ items: [], total: 0 }) },
+          useValue: { load: () => of({ items: [], more: 0 }) },
         },
         { provide: UniversalSearchService, useValue: { search } },
         { provide: AuthenticatedProfileService, useValue: { getCurrentProfile } },
@@ -143,16 +143,18 @@ describe('App', () => {
     expect(scene()).toBeNull();
   });
 
-  it('has notifications only for who administers, and they lead to what is waiting', () => {
-    getCurrentProfile.mockReturnValue(of({ name: 'Ana', email: null, roles: ['ADMIN'] }));
+  it('has notifications for whoever signs in, and they lead to what they are about', () => {
+    getCurrentProfile.mockReturnValue(of({ name: 'Ana', email: null, roles: [] }));
     const bell = () => fixture.nativeElement.querySelector('app-notifications');
+    app['profile'].set(null);
+    fixture.detectChanges();
     expect(bell()).toBeNull();
 
     app['refreshProfile']();
     fixture.detectChanges();
     expect(bell()).not.toBeNull();
 
-    app['openNotification']('access');
+    app['openNotification']('users');
     fixture.detectChanges();
     expect(app['selectedModule']()?.id).toBe('admin');
     expect(app['selectedEntry']()).toBe('#usuarios');
@@ -163,7 +165,7 @@ describe('App', () => {
     fixture.detectChanges();
     expect(bell()).not.toBeNull();
 
-    app['openNotification']('idea');
+    app['openNotification']('ideas');
     fixture.detectChanges();
     expect(location.hash).toBe('#ideas');
   });
