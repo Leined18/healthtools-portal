@@ -1,8 +1,18 @@
+import { HttpClient } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
-import { of, throwError } from 'rxjs';
+import { AuthService } from '@auth0/auth0-angular';
+import { firstValueFrom, Observable, of, throwError } from 'rxjs';
 import { Notifications } from './notifications';
-import { Idea } from './ideas.service';
-import { fromIdea, fromRequest, isWaiting, NotificationsService } from './notifications.service';
+import { Idea, IdeasService } from './ideas.service';
+import {
+  fromIdea,
+  fromInvitation,
+  fromNotice,
+  fromRequest,
+  isWaiting,
+  Notice,
+  NotificationsService,
+} from './notifications.service';
 
 const LUIS = {
   userId: 'auth0|luis',
@@ -12,21 +22,37 @@ const LUIS = {
   name: null,
   displayName: 'Luis',
 };
+const HELLO: Notice = {
+  id: 'n1',
+  kind: 'ANNOUNCEMENT',
+  detail: 'Mañana hay mejoras',
+  createdAt: '2026-12-28T02:00:00Z',
+  unread: true,
+};
 
 describe('Notifications', () => {
-  const pending = vi.fn();
+  const load = vi.fn();
+  const markSeen = vi.fn();
+  const announce = vi.fn();
+  const withdraw = vi.fn();
 
   beforeEach(() => {
     vi.useFakeTimers();
-    pending.mockReset().mockReturnValue(of({ items: [fromRequest(LUIS)], total: 1 }));
+    load.mockReset().mockReturnValue(of({ items: [fromRequest(LUIS)], more: 0 }));
+    markSeen.mockReset().mockReturnValue(of(undefined));
+    announce.mockReset();
+    withdraw.mockReset().mockReturnValue(of(undefined));
     TestBed.configureTestingModule({
-      providers: [{ provide: NotificationsService, useValue: { pending } }],
+      providers: [
+        { provide: NotificationsService, useValue: { load, markSeen, announce, withdraw } },
+      ],
     });
   });
   afterEach(() => vi.useRealTimers());
 
-  function render() {
+  function render(admin = false) {
     const fixture = TestBed.createComponent(Notifications);
+    fixture.componentRef.setInput('admin', admin);
     const pass = (ms: number) => {
       vi.advanceTimersByTime(ms);
       fixture.detectChanges();
@@ -36,61 +62,150 @@ describe('Notifications', () => {
     const root = fixture.nativeElement as HTMLElement;
     const trigger = root.querySelector<HTMLButtonElement>('.trigger')!;
     const count = () => root.querySelector('.count')?.textContent;
-    const press = () => {
-      trigger.click();
+    const press = (element: HTMLElement = trigger) => {
+      element.click();
       fixture.detectChanges();
     };
-    return { fixture, root, trigger, count, press, pass };
+    const button = (text: string) =>
+      [...root.querySelectorAll('button')].find((b) => b.textContent?.trim() === text)!;
+    return { fixture, root, trigger, count, press, pass, button };
   }
 
-  it('says how many are waiting, who they are, and leads to them', () => {
+  it('says how many are new, what they are, and leads to them', () => {
     const { fixture, root, trigger, count, press } = render();
     const opened = vi.fn();
     fixture.componentInstance.opened.subscribe(opened);
     expect(count()).toBe('1');
-    expect(trigger.getAttribute('aria-label')).toBe('Notificaciones: 1 pendiente');
+    expect(trigger.getAttribute('aria-label')).toBe('Notificaciones: 1 nueva');
     expect(root.querySelector('.panel')).toBeNull();
 
     press();
-    const item = root.querySelector<HTMLButtonElement>('.item')!;
+    const item = root.querySelector('.item')!;
     expect(item.textContent).toContain('Luis');
     expect(item.textContent).toContain('Pide acceso a HomeTools');
+    // Verlo no lo resuelve.
+    expect(count()).toBe('1');
+    expect(markSeen).not.toHaveBeenCalled();
 
-    item.click();
-    fixture.detectChanges();
-    expect(opened).toHaveBeenCalledExactlyOnceWith('access');
+    press(item.querySelector<HTMLButtonElement>('button.title')!);
+    expect(opened).toHaveBeenCalledExactlyOnceWith('users');
     expect(root.querySelector('.panel')).toBeNull();
+  });
+
+  it('stops counting a notice once it is seen, and only once', () => {
+    load.mockReturnValue(of({ items: [fromNotice(HELLO)], more: 0 }));
+    const { root, count, press } = render();
+    expect(count()).toBe('1');
+    press();
+    expect(root.querySelector('.item.new')!.textContent).toContain('Mañana hay mejoras');
+    expect(root.querySelector('button.title')).toBeNull();
+    expect(count()).toBeUndefined();
+    press();
+    press();
+    expect(markSeen).toHaveBeenCalledExactlyOnceWith(HELLO.createdAt);
+  });
+
+  it('lets only the administration write to everyone and take it back', () => {
+    expect(render().button('Avisar a todos')).toBeUndefined();
+    const { fixture, root, press, button } = render(true);
+    press();
+    press(button('Avisar a todos'));
+    const box = root.querySelector('textarea')!;
+    box.value = ' Hola ';
+    box.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    announce.mockReturnValueOnce(throwError(() => new Error('boom')));
+    press(button('Enviar a todos'));
+    expect(root.querySelector('[role=alert]')!.textContent).toContain('No se pudo enviar');
+    expect(root.querySelector('textarea')!.value).toBe(' Hola ');
+
+    announce.mockReturnValueOnce(of(fromNotice({ ...HELLO, detail: 'Hola' })));
+    press(button('Enviar a todos'));
+    expect(announce).toHaveBeenLastCalledWith('Hola');
+    expect(root.querySelectorAll('.item')[1].textContent).toContain('Hola');
+
+    press(button('Retirar'));
+    expect(withdraw).toHaveBeenCalledExactlyOnceWith('n1');
+    expect(root.querySelectorAll('.item').length).toBe(1);
   });
 
   it('looks again by itself, and keeps what it knew if that fails', () => {
     const { count, pass } = render();
-    pending.mockReturnValue(of({ items: [fromRequest(LUIS)], total: 12 }));
+    load.mockReturnValue(of({ items: [fromRequest(LUIS)], more: 11 }));
     pass(120_000);
     expect(count()).toBe('9+');
 
-    pending.mockReturnValue(throwError(() => new Error('boom')));
+    load.mockReturnValue(throwError(() => new Error('boom')));
     pass(120_000);
     expect(count()).toBe('9+');
-    expect(pending).toHaveBeenCalledTimes(3);
+    expect(load).toHaveBeenCalledTimes(3);
   });
 
   it('looks again when the ideas box is left, where they are decided', () => {
     const { fixture, count, pass } = render();
     fixture.componentRef.setInput('inIdeas', true);
     pass(0);
-    pending.mockReturnValue(of({ items: [], total: 0 }));
+    load.mockReturnValue(of({ items: [], more: 0 }));
     fixture.componentRef.setInput('inIdeas', false);
     pass(0);
     pass(0);
     expect(count()).toBeUndefined();
   });
 
-  it('is quiet when nothing is waiting', () => {
-    pending.mockReturnValue(of({ items: [], total: 0 }));
+  it('is quiet when there is nothing', () => {
+    load.mockReturnValue(of({ items: [], more: 0 }));
     const { root, count, press } = render();
     expect(count()).toBeUndefined();
     press();
-    expect(root.querySelector('.panel')!.textContent).toContain('No tienes nada pendiente.');
+    expect(root.querySelector('.panel')!.textContent).toContain('No tienes notificaciones.');
+  });
+});
+
+describe('what is loaded', () => {
+  const requests: string[] = [];
+  const answers: Record<string, unknown> = {
+    '/me/notices': [HELLO],
+    '/access-requests': { items: [LUIS], totalItems: 1 },
+  };
+
+  function service(answer: (path: string) => Observable<unknown>) {
+    requests.length = 0;
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: AuthService, useValue: { getAccessTokenSilently: () => of('t') } },
+        { provide: IdeasService, useValue: { list: () => of({ items: [] }) } },
+        {
+          provide: HttpClient,
+          useValue: {
+            get: (url: string) => {
+              requests.push(url.replace(/^.*\/api\/v1/, ''));
+              return answer(requests.at(-1)!);
+            },
+          },
+        },
+      ],
+    });
+    return TestBed.inject(NotificationsService);
+  }
+
+  it('asks only for what each person can see', async () => {
+    const api = service((path) => of(answers[path] ?? []));
+    const list = await firstValueFrom(api.load({ admin: false, home: false }));
+    expect(requests).toEqual(['/me/notices']);
+    expect(list.items.map(({ id }) => id)).toEqual(['n1']);
+
+    const all = await firstValueFrom(api.load({ admin: true, home: true }));
+    // Lo que espera respuesta va antes, aunque sea más antiguo.
+    expect(all.items.map(({ id }) => id)).toEqual(['auth0|luis/HOGAR', 'n1']);
+  });
+
+  it('shows the rest when Almacén does not answer', async () => {
+    const api = service((path) =>
+      path === '/invitations' ? throwError(() => new Error('503')) : of(answers[path]),
+    );
+    const list = await firstValueFrom(api.load({ admin: false, home: true }));
+    expect(list.items.length).toBe(1);
   });
 });
 
@@ -113,5 +228,26 @@ describe('what is notified', () => {
     expect(isWaiting({ ...idea, status: 'ACCEPTED' })).toBe(false);
     expect(isWaiting({ ...idea, staff: true })).toBe(false);
     expect(isWaiting({ ...idea, mine: true })).toBe(false);
+  });
+
+  it('explains what was decided and who invites', () => {
+    const say = (kind: Notice['kind'], detail: string) => fromNotice({ ...HELLO, kind, detail });
+    expect(say('ACCESS_GRANTED', 'HOGAR')).toMatchObject({
+      title: 'Ya puedes entrar en HomeTools',
+      opens: 'home',
+    });
+    expect(say('IDEA_DONE', 'Un mapa')).toMatchObject({ detail: 'Un mapa', opens: 'ideas' });
+    expect(
+      fromInvitation({
+        id: 'x',
+        space: 'Casa',
+        invitedBy: 'Eva',
+        expiresAt: '2026-12-31T10:00:00Z',
+      }),
+    ).toMatchObject({
+      title: 'Eva te invita a Casa',
+      at: '2026-12-01T10:00:00.000Z',
+      waiting: true,
+    });
   });
 });

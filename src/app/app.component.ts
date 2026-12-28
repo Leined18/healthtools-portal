@@ -28,6 +28,7 @@ import { LaunchCard, LaunchCards } from './launch-cards';
 import { FamilyScene } from './family-scene';
 import { Ideas } from './ideas';
 import { Notifications } from './notifications';
+import { NotificationPlace } from './notifications.service';
 import { groupByFamily, platformModules, searchModules } from './module-families';
 import { moduleCard } from './module-icons';
 import {
@@ -128,11 +129,12 @@ export class App implements OnInit {
   protected readonly askName = computed(() => !!this.profile()?.needsName && !this.nameLater());
   /** Solo decide qué botones se ven: los permisos los comprueba el servidor. */
   protected readonly isAdmin = computed(() => !!this.profile()?.roles.includes('ADMIN'));
-  /** La campana, solo para quien administra. Dentro de Administración sobra; al salir, se vuelve a leer. */
+  protected readonly hasHome = computed(() => !!this.profile()?.roles.includes('HOGAR'));
+  /** La campana, para quien ha entrado. Dentro de Administración sobra; al salir, se vuelve a leer. */
   protected readonly notifiable = computed(
     () =>
       this.authenticated() &&
-      this.isAdmin() &&
+      !!this.profile() &&
       !this.accountModules().some((module) => module.id === this.selectedModule()?.id),
   );
   /** Módulos de la página: los de la familia abierta o, al buscar en la portada, los de todas. */
@@ -397,15 +399,24 @@ export class App implements OnInit {
     }
   }
 
-  /** Lleva a donde se decide: las ideas, en su buzón; las solicitudes de acceso, en «Usuarios» de Administración. */
-  protected openNotification(kind: 'access' | 'idea'): void {
-    if (kind === 'idea') {
-      this.openIdeas();
-      return;
-    }
-    const admin = this.accountModules().find((module) => module.id === 'admin');
-    if (admin) {
-      this.openModule(admin, '#usuarios');
+  /** Lleva a donde se atiende o se ve aquello de lo que trata la notificación. */
+  protected openNotification(place: NotificationPlace): void {
+    switch (place) {
+      case 'ideas':
+        this.openIdeas();
+        break;
+      case 'home':
+        this.openFamily('hometools');
+        break;
+      case 'almacen':
+        this.openModuleById('almacen');
+        break;
+      case 'users': {
+        const admin = this.accountModules().find((module) => module.id === 'admin');
+        if (admin) {
+          this.openModule(admin, '#usuarios');
+        }
+      }
     }
   }
 
