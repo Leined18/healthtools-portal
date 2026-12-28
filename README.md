@@ -18,7 +18,7 @@ del usuario a `/apps/admin/api/v1/me` (app de Administración). Todo va por ruta
 | `/apps/admin/api/v1/ideas` | buzón de ideas (`#ideas`, en el menú de la cuenta y, sin sesión, en la barra): leer y escribir es público; decidir, `ADMIN` |
 | `/apps/admin/api/v1/me/notices` y `/notices` | la campana de notificaciones de la barra, para quien ha entrado: lo decidido sobre su acceso o sus ideas y los avisos para todos, que escribe `ADMIN` desde la propia campana. Se mira al abrir, al volver a la página y cada 2 minutos |
 | `/apps/admin/api/v1/access-requests` | la misma campana, solo `ADMIN`: quién espera acceso y, con `/ideas`, qué ideas están sin decidir |
-| `/apps/almacen/api/v1/invitations` y `/checks` | la misma campana, solo `HOGAR`: invitaciones a un espacio de Almacén y el repaso de la semana. Si no responde, lo demás se ve igual |
+| `/apps/almacen/api/v1/invitations` y `/checks` | la misma campana, solo `HOGAR`: invitaciones a un espacio de Almacén y el repaso de la semana. Se pregunta al abrir y al salir de Almacén y, si no, una vez por hora, para dejar que se apague. No retrasa lo demás ni lo oculta si falla |
 | `/apps/<app>/**` | cada app (biomagnetismo, admin...) |
 | resto | este portal |
 

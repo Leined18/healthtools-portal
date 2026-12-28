@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { AuthService } from '@auth0/auth0-angular';
-import { firstValueFrom, Observable, of, throwError } from 'rxjs';
+import { firstValueFrom, lastValueFrom, NEVER, Observable, of, throwError } from 'rxjs';
 import { Notifications } from './notifications';
 import { Idea, IdeasService } from './ideas.service';
 import {
@@ -36,16 +36,21 @@ describe('Notifications', () => {
   const markSeen = vi.fn();
   const announce = vi.fn();
   const withdraw = vi.fn();
+  const almacenChanged = vi.fn();
 
   beforeEach(() => {
     vi.useFakeTimers();
     load.mockReset().mockReturnValue(of({ items: [fromRequest(LUIS)], more: 0 }));
     markSeen.mockReset().mockReturnValue(of(undefined));
     announce.mockReset();
+    almacenChanged.mockReset();
     withdraw.mockReset().mockReturnValue(of(undefined));
     TestBed.configureTestingModule({
       providers: [
-        { provide: NotificationsService, useValue: { load, markSeen, announce, withdraw } },
+        {
+          provide: NotificationsService,
+          useValue: { load, markSeen, announce, withdraw, almacenChanged },
+        },
       ],
     });
   });
@@ -154,6 +159,23 @@ describe('Notifications', () => {
     expect(count()).toBeUndefined();
   });
 
+  it('asks Almacén again only when coming back from it', () => {
+    const { fixture, pass } = render();
+    pass(120_000);
+    window.dispatchEvent(new Event('focus'));
+    expect(load).toHaveBeenCalledTimes(3);
+    expect(almacenChanged).not.toHaveBeenCalled();
+
+    fixture.componentRef.setInput('inAlmacen', true);
+    pass(0);
+    window.dispatchEvent(new Event('focus'));
+    expect(almacenChanged).toHaveBeenCalledTimes(2);
+    fixture.componentRef.setInput('inAlmacen', false);
+    pass(0);
+    expect(almacenChanged).toHaveBeenCalledTimes(3);
+    expect(load).toHaveBeenCalledTimes(6);
+  });
+
   it('is quiet when there is nothing', () => {
     load.mockReturnValue(of({ items: [], more: 0 }));
     const { root, count, press } = render();
@@ -196,7 +218,7 @@ describe('what is loaded', () => {
     expect(requests).toEqual(['/me/notices']);
     expect(list.items.map(({ id }) => id)).toEqual(['n1']);
 
-    const all = await firstValueFrom(api.load({ admin: true, home: true }));
+    const all = await lastValueFrom(api.load({ admin: true, home: true }));
     // Lo que espera respuesta va antes, aunque sea más antiguo.
     expect(all.items.map(({ id }) => id)).toEqual(['auth0|luis/HOGAR', 'n1']);
   });
@@ -207,8 +229,44 @@ describe('what is loaded', () => {
         ? throwError(() => new Error('503'))
         : of(answers[path]),
     );
-    const list = await firstValueFrom(api.load({ admin: false, home: true }));
+    const list = await lastValueFrom(api.load({ admin: false, home: true }));
     expect(list.items.length).toBe(1);
+  });
+
+  it('shows the rest without waiting for Almacén to start', async () => {
+    const api = service((path) => (path === '/me/notices' ? of(answers[path]) : NEVER));
+    const list = await firstValueFrom(api.load({ admin: false, home: true }));
+    expect(list.items.map(({ id }) => id)).toEqual(['n1']);
+  });
+
+  it('lets Almacén sleep: asks it once an hour, or when something changed there', async () => {
+    vi.useFakeTimers();
+    try {
+      const invitation = {
+        id: 'inv',
+        space: 'Casa',
+        invitedBy: 'Eva',
+        expiresAt: '2026-12-31T10:00:00Z',
+      };
+      const api = service((path) => of(path === '/invitations' ? [invitation] : []));
+      const look = () => lastValueFrom(api.load({ admin: false, home: true }));
+      const asked = () => requests.filter((path) => path === '/invitations').length;
+      await look();
+      vi.advanceTimersByTime(59 * 60_000);
+      // No se le pregunta, pero lo que dijo sigue a la vista.
+      expect((await look()).items.map(({ id }) => id)).toEqual(['inv']);
+      expect(asked()).toBe(1);
+
+      vi.advanceTimersByTime(60_000);
+      await look();
+      expect(asked()).toBe(2);
+
+      api.almacenChanged();
+      await look();
+      expect(asked()).toBe(3);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

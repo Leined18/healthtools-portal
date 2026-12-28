@@ -13,7 +13,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
-import { catchError, filter, fromEvent, merge, of, skip, switchMap, timer } from 'rxjs';
+import { catchError, filter, fromEvent, merge, of, skip, switchMap, tap, timer } from 'rxjs';
 import { Notification, NotificationList, NotificationsService } from './notifications.service';
 
 /** Cada cuánto se mira si hay algo nuevo con la página a la vista. */
@@ -120,6 +120,8 @@ export class Notifications {
   readonly home = input(false);
   /** Si se está viendo el buzón de ideas: al entrar o salir se vuelve a mirar, porque ahí se deciden. */
   readonly inIdeas = input(false);
+  /** Si se está usando Almacén: al salir de él se le vuelve a preguntar, porque ahí se atiende lo suyo. */
+  readonly inAlmacen = input(false);
   /** Quiere ir a donde se atiende o se ve. */
   readonly opened = output<Pick<Notification, 'opens' | 'entry'>>();
 
@@ -161,7 +163,17 @@ export class Notifications {
       toObservable(this.context).pipe(skip(1)),
       fromEvent(document, 'visibilitychange'),
       // Al salir de un módulo: quizá se atendió ahí algo de la lista.
-      fromEvent(window, 'focus'),
+      fromEvent(window, 'focus').pipe(
+        tap(() => {
+          if (this.inAlmacen()) {
+            this.service.almacenChanged();
+          }
+        }),
+      ),
+      toObservable(this.inAlmacen).pipe(
+        skip(1),
+        tap(() => this.service.almacenChanged()),
+      ),
     )
       .pipe(
         filter(() => document.visibilityState === 'visible'),

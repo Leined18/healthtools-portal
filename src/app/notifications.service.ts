@@ -1,7 +1,18 @@
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { AuthService } from '@auth0/auth0-angular';
-import { catchError, forkJoin, map, Observable, of, switchMap } from 'rxjs';
+import {
+  catchError,
+  combineLatest,
+  defer,
+  forkJoin,
+  map,
+  Observable,
+  of,
+  startWith,
+  switchMap,
+  tap,
+} from 'rxjs';
 import { AUTH0_CONFIG } from './auth.config';
 import { Idea, IdeasService } from './ideas.service';
 import { serverUrl } from './shell/shell';
@@ -83,7 +94,16 @@ export interface WeeklyCheck {
   since: string;
 }
 
+/** Las notificaciones de una procedencia y cuántas hay en total, aunque no vengan todas. */
+interface Group {
+  items: Notification[];
+  total: number;
+}
+
+const NONE: Group = { items: [], total: 0 };
 const SHOWN = 8;
+/** Almacén se apaga tras 15 minutos sin peticiones: preguntarle más a menudo lo tendría siempre encendido. */
+const ALMACEN_EVERY_MS = 60 * 60_000;
 /** Cuántas ideas, de las más recientes, se miran para saber cuáles están sin decidir. */
 const RECENT_IDEAS = 50;
 /** Lo que dura una invitación de Almacén: dice cuándo se envió. */
@@ -186,23 +206,34 @@ export class NotificationsService {
   private readonly ideas = inject(IdeasService);
   private readonly api = serverUrl(AUTH0_CONFIG.accountApiBaseUrl);
   private readonly almacen = serverUrl('/apps/almacen/api/v1');
+  /** Lo último que dijo Almacén y cuándo se le preguntó. */
+  private almacenGroups: Group[] = [];
+  private almacenAskedAt = -Infinity;
 
+  /** Lo de Almacén llega después si hay que encenderlo; mientras, se ve lo demás y lo último que dijo. */
   load({ admin, home }: Viewer): Observable<NotificationList> {
-    const none = of({ items: [] as Notification[], total: 0 });
-    return forkJoin([
-      this.notices(),
-      admin ? this.requests() : none,
-      admin ? this.undecidedIdeas() : none,
-      home ? this.fromAlmacen('invitations', fromInvitation) : none,
-      home ? this.fromAlmacen('checks', fromWeeklyCheck) : none,
+    const none = of(NONE);
+    return combineLatest([
+      forkJoin([
+        this.notices(),
+        admin ? this.requests() : none,
+        admin ? this.undecidedIdeas() : none,
+      ]),
+      home ? this.fromAlmacen() : of([]),
     ]).pipe(
-      map(([notices, ...groups]) => {
+      map(([[notices, ...platform], almacen]) => {
+        const groups = [...platform, ...almacen];
         const all = groups.flatMap(({ items }) => items).sort((a, b) => b.at.localeCompare(a.at));
         const shown = all.slice(0, SHOWN);
         const total = groups.reduce((sum, group) => sum + group.total, 0);
         return { items: [...shown, ...notices], more: total - shown.length };
       }),
     );
+  }
+
+  /** Lo de Almacén puede haber cambiado: la próxima vez se le pregunta, aunque haga poco de la anterior. */
+  almacenChanged(): void {
+    this.almacenAskedAt = -Infinity;
   }
 
   /** @param until fecha del aviso más reciente que se ha enseñado */
@@ -232,7 +263,7 @@ export class NotificationsService {
     ).pipe(map((notices) => notices.map(fromNotice)));
   }
 
-  private requests(): Observable<{ items: Notification[]; total: number }> {
+  private requests(): Observable<Group> {
     return this.withSession((headers) =>
       this.http.get<{ items: AccessRequest[]; totalItems: number }>(`${this.api}/access-requests`, {
         params: { size: SHOWN },
@@ -241,23 +272,41 @@ export class NotificationsService {
     ).pipe(map(({ items, totalItems }) => ({ items: items.map(fromRequest), total: totalItems })));
   }
 
-  private undecidedIdeas(): Observable<{ items: Notification[]; total: number }> {
+  private undecidedIdeas(): Observable<Group> {
     return this.ideas.list(0, true, RECENT_IDEAS).pipe(
       map(({ items }) => items.filter(isWaiting).map(fromIdea)),
       map((items) => ({ items, total: items.length })),
     );
   }
 
-  /** Son de otra app: si está parada, lo demás se ve igual. */
-  private fromAlmacen<T>(
+  private fromAlmacen(): Observable<Group[]> {
+    return defer(() => {
+      if (Date.now() - this.almacenAskedAt < ALMACEN_EVERY_MS) {
+        return of(this.almacenGroups);
+      }
+      return forkJoin([
+        this.askAlmacen('invitations', fromInvitation),
+        this.askAlmacen('checks', fromWeeklyCheck),
+      ]).pipe(
+        tap((groups) => {
+          this.almacenGroups = groups;
+          this.almacenAskedAt = Date.now();
+        }),
+        startWith(this.almacenGroups),
+      );
+    });
+  }
+
+  /** Es otra app: si está parada, lo demás se ve igual. */
+  private askAlmacen<T>(
     path: string,
     toNotification: (item: T) => Notification,
-  ): Observable<{ items: Notification[]; total: number }> {
+  ): Observable<Group> {
     return this.withSession((headers) =>
       this.http.get<T[]>(`${this.almacen}/${path}`, { headers }),
     ).pipe(
       map((list) => ({ items: list.map(toNotification), total: list.length })),
-      catchError(() => of({ items: [], total: 0 })),
+      catchError(() => of(NONE)),
     );
   }
 
