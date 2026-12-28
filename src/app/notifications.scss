@@ -1,0 +1,118 @@
+// La campana y su lista, en la barra superior. El fondo es opaco, como el del menú de la cuenta.
+
+:host {
+  position: relative;
+}
+
+button {
+  color: var(--ht-color-text);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.trigger {
+  position: relative;
+  display: grid;
+  width: var(--ht-target-min);
+  height: var(--ht-target-min);
+  place-items: center;
+  color: var(--ht-color-text-muted);
+  border-radius: 50%;
+
+  &:hover,
+  &[aria-expanded='true'] {
+    color: var(--ht-color-text);
+    background: var(--ht-color-surface-muted);
+  }
+
+  svg {
+    width: 21px;
+    height: 21px;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 2;
+  }
+}
+
+.count {
+  position: absolute;
+  top: 2px;
+  right: 0;
+  min-width: 20px;
+  padding: 0 5px;
+  color: var(--ht-color-text-on-primary);
+  background: var(--ht-color-primary);
+  border-radius: var(--ht-radius-full);
+  font-size: 0.75rem;
+  font-weight: var(--ht-weight-bold);
+  line-height: 20px;
+  text-align: center;
+}
+
+.panel {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + var(--ht-space-2));
+  right: 0;
+  display: grid;
+  width: 20rem;
+  max-height: 70vh;
+  overflow-y: auto;
+  padding: var(--ht-space-2);
+  background: var(--ht-color-surface);
+  border: 1px solid var(--ht-color-border);
+  border-radius: var(--ht-radius-md);
+  box-shadow: var(--ht-shadow-lg);
+}
+
+h2,
+p {
+  margin: 0;
+  padding: var(--ht-space-2) var(--ht-space-3);
+  font-size: var(--ht-text-md);
+}
+
+p {
+  color: var(--ht-color-text-muted);
+}
+
+.item {
+  display: grid;
+  min-height: var(--ht-target-min);
+  gap: 2px;
+  padding: var(--ht-space-2) var(--ht-space-3);
+  border-radius: var(--ht-radius-sm);
+  text-align: left;
+  overflow-wrap: anywhere;
+
+  &:hover {
+    background: var(--ht-color-surface-muted);
+  }
+
+  time {
+    color: var(--ht-color-text-muted);
+    font-size: var(--ht-text-sm);
+  }
+}
+
+// De una idea larga, el principio: entera se lee en el buzón.
+.detail {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+// En el teléfono la campana no está pegada al borde: la lista ocupa el ancho de la pantalla.
+@media (max-width: 640px) {
+  .panel {
+    position: fixed;
+    top: 4.5rem;
+    right: var(--ht-space-4);
+    left: var(--ht-space-4);
+    width: auto;
+  }
+}

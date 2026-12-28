@@ -7,12 +7,14 @@ import { AuthenticatedProfileService } from './authenticated-profile.service';
 import { EmbeddedAppBridge } from './embedded-app-bridge';
 import { IdeasService } from './ideas.service';
 import { ModuleCatalogItem, ModuleCatalogService } from './module-catalog.service';
+import { NotificationsService } from './notifications.service';
 import { NativeAuth } from './shell/native-auth.service';
 import { SearchResponse, UniversalSearchService } from './universal-search.service';
 
 const MODULES = [
   { id: 'notas', name: 'Notas', description: '', uiPath: '/apps/notas/', family: 'health' },
   { id: 'cuentas', name: 'Cuentas', description: '', uiPath: '/apps/cuentas/', family: 'platform' },
+  { id: 'admin', name: 'Administración', uiPath: '/apps/admin/', family: 'platform' },
 ] as ModuleCatalogItem[];
 
 describe('App', () => {
@@ -39,6 +41,10 @@ describe('App', () => {
         {
           provide: IdeasService,
           useValue: { list: () => of({ items: [], totalItems: 0, totalPages: 0 }) },
+        },
+        {
+          provide: NotificationsService,
+          useValue: { pending: () => of({ items: [], total: 0 }) },
         },
         { provide: UniversalSearchService, useValue: { search } },
         { provide: AuthenticatedProfileService, useValue: { getCurrentProfile } },
@@ -135,5 +141,30 @@ describe('App', () => {
     fixture.detectChanges();
     expect(shell().dataset['family']).toBeUndefined();
     expect(scene()).toBeNull();
+  });
+
+  it('has notifications only for who administers, and they lead to what is waiting', () => {
+    getCurrentProfile.mockReturnValue(of({ name: 'Ana', email: null, roles: ['ADMIN'] }));
+    const bell = () => fixture.nativeElement.querySelector('app-notifications');
+    expect(bell()).toBeNull();
+
+    app['refreshProfile']();
+    fixture.detectChanges();
+    expect(bell()).not.toBeNull();
+
+    app['openNotification']('access');
+    fixture.detectChanges();
+    expect(app['selectedModule']()?.id).toBe('admin');
+    expect(app['selectedEntry']()).toBe('#usuarios');
+    // Ya se está donde se deciden.
+    expect(bell()).toBeNull();
+
+    app['leaveModule']();
+    fixture.detectChanges();
+    expect(bell()).not.toBeNull();
+
+    app['openNotification']('idea');
+    fixture.detectChanges();
+    expect(location.hash).toBe('#ideas');
   });
 });

@@ -40,9 +40,9 @@ export class IdeasService {
   private readonly url = serverUrl(`${AUTH0_CONFIG.accountApiBaseUrl}/ideas`);
 
   /** Con sesión, la respuesta dice además cuáles son de quien mira. */
-  list(page: number, authenticated: boolean): Observable<IdeaPage> {
+  list(page: number, authenticated: boolean, size = 10): Observable<IdeaPage> {
     const get = (headers?: HttpHeaders) =>
-      this.http.get<IdeaPage>(this.url, { params: { page }, headers });
+      this.http.get<IdeaPage>(this.url, { params: { page, size }, headers });
     return authenticated ? this.withSession(get) : get();
   }
 
