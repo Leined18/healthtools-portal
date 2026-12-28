@@ -91,9 +91,11 @@ npx cap open android                         # abrir en Android Studio y ejecuta
 adb reverse tcp:8080 tcp:8080                # el móvil llega al docker compose local en http://localhost:8080
 ```
 
-La CI (`.github/workflows/android.yml`) compila el APK de depuración en cada PR y, al fusionar en `main`, lo
-deja como artefacto en la pestaña Actions para instalarlo en un móvil (hay que permitir "instalar apps de
-origen desconocido"). Publicar en Google Play requiere una cuenta de desarrollador y una clave de firma propia.
+La CI (`.github/workflows/android.yml`) compila el APK de depuración en cada PR, conectado a
+`https://vitatools.es`. Al fusionar en `main` lo publica en un enlace fijo:
+[VitaTools.apk](https://github.com/Leined18/healthtools-portal/releases/download/android/VitaTools.apk). Para
+instalarlo hay que permitir "instalar apps de origen desconocido". Cada build va firmada con una clave de
+depuración distinta, así que para poner una versión nueva hay que desinstalar antes la anterior. Publicar en Google Play requiere una cuenta de desarrollador y una clave de firma propia.
 
 ## Compilar
 
