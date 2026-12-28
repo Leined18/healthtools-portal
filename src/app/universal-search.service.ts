@@ -42,11 +42,6 @@ export interface SearchResponse {
 /** Lo mínimo para buscar en los módulos: menos sería buscar palabras sueltas como «de». */
 export const MIN_QUERY_LENGTH = 3;
 
-/** Enlace seguro dentro del módulo: un «#» seguido de letras, números, «-», «_» o «/». */
-export function isSafeLink(link: string): boolean {
-  return /^#[\w\-/]*$/.test(link);
-}
-
 /** Busca en todos los módulos a través del gateway, con la sesión de la persona. La consulta no se guarda. */
 @Injectable({ providedIn: 'root' })
 export class UniversalSearchService {

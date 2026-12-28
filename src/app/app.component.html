@@ -124,13 +124,17 @@
             <span class="spinner" aria-hidden="true"></span> Abriendo {{ module.name }}…
           </p>
         }
-        <iframe
-          class="module-frame"
-          [class.ready]="moduleReady()"
-          [src]="moduleUrl"
-          [title]="'Módulo ' + module.name"
-          (load)="moduleReady.set(true)"
-        ></iframe>
+        <!-- Un marco nuevo por módulo: así «atrás» cambia a la vez el módulo y la dirección. -->
+        @for (url of [moduleUrl]; track url) {
+          <iframe
+            #frame
+            class="module-frame"
+            [class.ready]="moduleReady()"
+            [src]="url"
+            [title]="'Módulo ' + module.name"
+            (load)="moduleLoaded(frame)"
+          ></iframe>
+        }
       } @else {
         <div class="notice notice-danger" role="alert">
           La dirección de este módulo no es válida. Avisa a quien administra la plataforma.
@@ -139,7 +143,12 @@
     </main>
   } @else if (ideasOpen()) {
     <main id="contenido" class="launcher" tabindex="-1">
-      <app-ideas [authenticated]="authenticated()" [admin]="isAdmin()" (login)="login()" />
+      <app-ideas
+        [authenticated]="authenticated()"
+        [admin]="isAdmin()"
+        [modules]="modules()"
+        (login)="login()"
+      />
     </main>
   } @else {
     <main id="contenido" class="launcher" tabindex="-1">

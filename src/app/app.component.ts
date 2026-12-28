@@ -31,8 +31,8 @@ import { Notifications } from './notifications';
 import { NotificationPlace } from './notifications.service';
 import { groupByFamily, platformModules, searchModules } from './module-families';
 import { moduleCard } from './module-icons';
+import { hashOf, isSafeLink, placeFromHash, returnPlace } from './place';
 import {
-  isSafeLink,
   MIN_QUERY_LENGTH,
   SearchGroup,
   SearchHit,
@@ -72,6 +72,10 @@ export class App implements OnInit {
   protected readonly selectedModule = signal<ModuleCatalogItem | null>(null);
   /** Ficha que se abre dentro del módulo, p. ej. «#par/…» desde un resultado del buscador. */
   private readonly selectedEntry = signal('');
+  /** Por dónde va la persona dentro del módulo: lo cambia ella, y aquí solo se anota. */
+  private entry = '';
+  /** La ventana del módulo abierto, para preguntarle su dirección al iniciar sesión. */
+  private inside: Window | null = null;
   /** El módulo abierto ya se ve; hasta entonces, un aviso en vez de un hueco en blanco. */
   protected readonly moduleReady = linkedSignal({
     source: () => this.selectedModule()?.id,
@@ -250,10 +254,7 @@ export class App implements OnInit {
       }
     };
     // Atrás/adelante del navegador abre y cierra módulos, igual que en una web normal.
-    const onPopState = () => {
-      this.selectedEntry.set('');
-      this.syncWithHash();
-    };
+    const onPopState = () => this.syncWithHash();
     window.addEventListener('keydown', onSearchShortcut);
     window.addEventListener('popstate', onPopState);
     inject(DestroyRef).onDestroy(() => {
@@ -296,6 +297,14 @@ export class App implements OnInit {
 
   ngOnInit(): void {
     this.syncWithHash();
+    // De vuelta del inicio de sesión: a donde se estaba, no a la portada.
+    this.auth.appState$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((state) => {
+      const target = returnPlace(state?.target);
+      if (target) {
+        history.replaceState(null, '', target);
+        this.syncWithHash();
+      }
+    });
     this.loadModules();
     this.auth.isAuthenticated$
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -314,11 +323,47 @@ export class App implements OnInit {
   protected login(): void {
     this.authError.set(null);
     this.nativeAuth
-      .login()
+      .login(this.whereToReturn())
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         error: () => this.authError.set('No se pudo iniciar sesión. Inténtalo de nuevo.'),
       });
+  }
+
+  private whereToReturn(): string {
+    const module = this.selectedModule();
+    let entry = this.entry;
+    try {
+      // Hay módulos que cambian su dirección sin avisar.
+      entry = this.inside?.location.hash || entry;
+    } catch {
+      // Otro origen, en las apps instaladas: vale lo anotado.
+    }
+    const hash = module ? hashOf(module.id, entry) : location.hash;
+    return returnPlace(`/${hash}`) ?? '/';
+  }
+
+  /**
+   * El módulo ya se ve. Desde ahora la dirección del portal dice también por qué ficha va, para poder compartirla o
+   * volver a ella. En las apps instaladas el módulo es de otro origen y el navegador no deja mirar.
+   */
+  protected moduleLoaded(frame: HTMLIFrameElement): void {
+    this.moduleReady.set(true);
+    const inside = frame.contentWindow;
+    this.inside = inside;
+    try {
+      inside?.addEventListener('hashchange', () => this.noteEntry(inside.location.hash));
+    } catch {
+      // Otro origen: se queda la dirección con la que se abrió.
+    }
+  }
+
+  private noteEntry(entry: string): void {
+    const module = this.selectedModule();
+    if (module && (!entry || isSafeLink(entry))) {
+      this.entry = entry;
+      history.replaceState(history.state, '', hashOf(module.id, entry));
+    }
   }
 
   protected logout(): void {
@@ -378,8 +423,9 @@ export class App implements OnInit {
 
   protected openModule(module: ModuleCatalogItem, entry = ''): void {
     if (this.selectedModule()?.id !== module.id) {
-      this.navigate(module.id);
+      this.navigate(hashOf(module.id, entry));
     }
+    this.entry = entry;
     this.selectedEntry.set(entry);
     this.selectedModule.set(module);
   }
@@ -422,7 +468,7 @@ export class App implements OnInit {
 
   protected openFamily(slug: string): void {
     this.clearQuery();
-    this.navigate(slug);
+    this.navigate(hashOf(slug));
     this.selectedModule.set(null);
     this.familySlug.set(slug);
     window.scrollTo(0, 0);
@@ -436,7 +482,7 @@ export class App implements OnInit {
   protected leaveModule(): void {
     if (this.selectedModule()) {
       const slug = this.moduleFamily()?.slug ?? null;
-      this.navigate(slug);
+      this.navigate(slug && hashOf(slug));
       this.selectedModule.set(null);
       this.familySlug.set(slug);
     }
@@ -451,9 +497,8 @@ export class App implements OnInit {
     }
   }
 
-  private navigate(place: string | null): void {
-    const url = place ? `#${encodeURIComponent(place)}` : location.pathname + location.search;
-    history.pushState(null, '', url);
+  private navigate(hash: string | null): void {
+    history.pushState(null, '', hash ?? location.pathname + location.search);
   }
 
   /**
@@ -508,28 +553,22 @@ export class App implements OnInit {
       });
   }
 
-  /** La dirección manda: `#biomagnetismo` abre el módulo y `#healthtools`, la página de la familia. */
+  /** La dirección manda: `#cocina/receta/…` abre esa receta y `#healthtools`, la página de la familia. */
   private syncWithHash(): void {
     const place = placeFromHash(location.hash);
-    const module = this.modules().find(({ id }) => id === place) ?? null;
+    const module = this.modules().find(({ id }) => id === place.id) ?? null;
     // Al volver la conexión se relee el catálogo: el módulo ya abierto no se recarga (se perdería lo escrito).
-    if (module?.id !== this.selectedModule()?.id) {
+    if (module?.id !== this.selectedModule()?.id || place.entry !== this.entry) {
+      this.selectedEntry.set(place.entry);
       this.selectedModule.set(module);
     }
-    this.familySlug.set(place);
+    this.entry = place.entry;
+    this.familySlug.set(place.id);
   }
 }
 
 /** Sitio del buzón de ideas en la dirección. */
 const IDEAS_PLACE = 'ideas';
-
-function placeFromHash(hash: string): string | null {
-  try {
-    return decodeURIComponent(hash.slice(1)) || null;
-  } catch {
-    return null;
-  }
-}
 
 function moduleCount(count: number): string {
   return count === 0 ? 'Próximamente' : count === 1 ? '1 módulo' : `${count} módulos`;

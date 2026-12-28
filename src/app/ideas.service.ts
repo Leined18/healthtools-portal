@@ -24,6 +24,13 @@ export interface Idea {
   editedAt: string | null;
   /** La escribió quien mira. */
   mine: boolean;
+  /** Id del módulo del que habla; null si es de VitaTools en general. */
+  module: string | null;
+  /** Cuántas personas más han dicho «yo también», y si una es quien mira. */
+  supports: number;
+  supported: boolean;
+  /** Cuándo se retira del buzón, si ya está hecha o descartada. */
+  leavesAt: string | null;
 }
 
 export interface IdeaPage {
@@ -40,28 +47,50 @@ export class IdeasService {
   private readonly url = serverUrl(`${AUTH0_CONFIG.accountApiBaseUrl}/ideas`);
 
   /** Con sesión, la respuesta dice además cuáles son de quien mira. */
-  list(page: number, authenticated: boolean, size = 10): Observable<IdeaPage> {
+  list(page: number, authenticated: boolean, size = 50): Observable<IdeaPage> {
     const get = (headers?: HttpHeaders) =>
       this.http.get<IdeaPage>(this.url, { params: { page, size }, headers });
     return authenticated ? this.withSession(get) : get();
   }
 
-  propose(text: string, alias: string, authenticated: boolean): Observable<Idea> {
+  propose(
+    text: string,
+    alias: string,
+    module: string | null,
+    authenticated: boolean,
+  ): Observable<Idea> {
     const post = (headers?: HttpHeaders) =>
-      this.http.post<Idea>(this.url, { text, alias }, { headers });
+      this.http.post<Idea>(this.url, { text, alias, module }, { headers });
     return authenticated ? this.withSession(post) : post();
   }
 
   /** Solo quien la escribió. Si ya estaba decidida, puede volver a «Nueva». */
-  edit(id: string, text: string, alias: string): Observable<Idea> {
+  edit(id: string, text: string, alias: string, module: string | null): Observable<Idea> {
     return this.withSession((headers) =>
-      this.http.put<Idea>(`${this.url}/${id}`, { text, alias }, { headers }),
+      this.http.put<Idea>(`${this.url}/${id}`, { text, alias, module }, { headers }),
     );
   }
 
   changeStatus(id: string, status: IdeaStatus): Observable<Idea> {
     return this.withSession((headers) =>
       this.http.put<Idea>(`${this.url}/${id}/status`, { status }, { headers }),
+    );
+  }
+
+  /** Solo la administración: ordena la idea en su módulo. */
+  changeModule(id: string, module: string | null): Observable<Idea> {
+    return this.withSession((headers) =>
+      this.http.put<Idea>(`${this.url}/${id}/module`, { module }, { headers }),
+    );
+  }
+
+  /** Dice «yo también», o lo retira. */
+  support(id: string, wanted: boolean): Observable<Idea> {
+    const url = `${this.url}/${id}/support`;
+    return this.withSession((headers) =>
+      wanted
+        ? this.http.put<Idea>(url, null, { headers })
+        : this.http.delete<Idea>(url, { headers }),
     );
   }
 

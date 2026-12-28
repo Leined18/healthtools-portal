@@ -46,12 +46,16 @@ export class NativeAuth {
       .catch(onError);
   }
 
-  login(): Observable<void> {
+  /** @param target sitio del portal al que volver; lo recibe `AuthService.appState$` */
+  login(target = '/'): Observable<void> {
+    const appState = { target };
     if (!this.link) {
-      return this.auth.loginWithRedirect();
+      return this.auth.loginWithRedirect({ appState });
     }
     return from(this.link).pipe(
-      switchMap((l) => this.auth.loginWithRedirect({ openUrl: (url) => l.openExternal(url) })),
+      switchMap((l) =>
+        this.auth.loginWithRedirect({ appState, openUrl: (url) => l.openExternal(url) }),
+      ),
     );
   }
 
