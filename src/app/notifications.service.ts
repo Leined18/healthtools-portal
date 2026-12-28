@@ -17,6 +17,8 @@ export interface Notification {
   at: string;
   /** null si basta con leerla. */
   opens: NotificationPlace | null;
+  /** En qué parte de ese sitio, como un enlace interno del módulo. */
+  entry?: string;
   /** Espera una respuesta: cuenta hasta que se atiende, no solo hasta que se ve. */
   waiting: boolean;
   /** Llegó después de la última vez que se miró la campana. */
@@ -72,6 +74,15 @@ export interface Invitation {
   expiresAt: string;
 }
 
+/** Un espacio con preguntas del repaso semanal, tal como lo publica Almacén. */
+export interface WeeklyCheck {
+  spaceId: string;
+  space: string;
+  pending: number;
+  /** Cuándo empezó la semana. */
+  since: string;
+}
+
 const SHOWN = 8;
 /** Cuántas ideas, de las más recientes, se miran para saber cuáles están sin decidir. */
 const RECENT_IDEAS = 50;
@@ -106,6 +117,15 @@ export function fromInvitation(invitation: Invitation): Notification {
     ...waiting(invitation.id, sent, 'almacen'),
     title: `${invitation.invitedBy} te invita a ${invitation.space}`,
     detail: 'Entra en Almacén para aceptar o rechazar.',
+  };
+}
+
+export function fromWeeklyCheck({ spaceId, space, pending, since }: WeeklyCheck): Notification {
+  return {
+    ...waiting(spaceId, since, 'almacen'),
+    entry: `#repaso/${spaceId}`,
+    title: `Repaso de la semana: ${space}`,
+    detail: `${pending} ${pending === 1 ? 'pregunta' : 'preguntas'} de un toque. Dos minutos.`,
   };
 }
 
@@ -165,7 +185,7 @@ export class NotificationsService {
   private readonly http = inject(HttpClient);
   private readonly ideas = inject(IdeasService);
   private readonly api = serverUrl(AUTH0_CONFIG.accountApiBaseUrl);
-  private readonly invitationsUrl = serverUrl('/apps/almacen/api/v1/invitations');
+  private readonly almacen = serverUrl('/apps/almacen/api/v1');
 
   load({ admin, home }: Viewer): Observable<NotificationList> {
     const none = of({ items: [] as Notification[], total: 0 });
@@ -173,7 +193,8 @@ export class NotificationsService {
       this.notices(),
       admin ? this.requests() : none,
       admin ? this.undecidedIdeas() : none,
-      home ? this.invitations() : none,
+      home ? this.fromAlmacen('invitations', fromInvitation) : none,
+      home ? this.fromAlmacen('checks', fromWeeklyCheck) : none,
     ]).pipe(
       map(([notices, ...groups]) => {
         const all = groups.flatMap(({ items }) => items).sort((a, b) => b.at.localeCompare(a.at));
@@ -228,11 +249,14 @@ export class NotificationsService {
   }
 
   /** Son de otra app: si está parada, lo demás se ve igual. */
-  private invitations(): Observable<{ items: Notification[]; total: number }> {
+  private fromAlmacen<T>(
+    path: string,
+    toNotification: (item: T) => Notification,
+  ): Observable<{ items: Notification[]; total: number }> {
     return this.withSession((headers) =>
-      this.http.get<Invitation[]>(this.invitationsUrl, { headers }),
+      this.http.get<T[]>(`${this.almacen}/${path}`, { headers }),
     ).pipe(
-      map((list) => ({ items: list.map(fromInvitation), total: list.length })),
+      map((list) => ({ items: list.map(toNotification), total: list.length })),
       catchError(() => of({ items: [], total: 0 })),
     );
   }

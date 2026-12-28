@@ -9,6 +9,7 @@ import {
   fromInvitation,
   fromNotice,
   fromRequest,
+  fromWeeklyCheck,
   isWaiting,
   Notice,
   NotificationsService,
@@ -88,7 +89,7 @@ describe('Notifications', () => {
     expect(markSeen).not.toHaveBeenCalled();
 
     press(item.querySelector<HTMLButtonElement>('button.title')!);
-    expect(opened).toHaveBeenCalledExactlyOnceWith('users');
+    expect(opened).toHaveBeenCalledExactlyOnceWith({ opens: 'users', entry: undefined });
     expect(root.querySelector('.panel')).toBeNull();
   });
 
@@ -202,7 +203,9 @@ describe('what is loaded', () => {
 
   it('shows the rest when Almacén does not answer', async () => {
     const api = service((path) =>
-      path === '/invitations' ? throwError(() => new Error('503')) : of(answers[path]),
+      path === '/invitations' || path === '/checks'
+        ? throwError(() => new Error('503'))
+        : of(answers[path]),
     );
     const list = await firstValueFrom(api.load({ admin: false, home: true }));
     expect(list.items.length).toBe(1);
@@ -228,6 +231,18 @@ describe('what is notified', () => {
     expect(isWaiting({ ...idea, status: 'ACCEPTED' })).toBe(false);
     expect(isWaiting({ ...idea, staff: true })).toBe(false);
     expect(isWaiting({ ...idea, mine: true })).toBe(false);
+  });
+
+  it('leads to the weekly check of its space', () => {
+    expect(
+      fromWeeklyCheck({ spaceId: 's1', space: 'Casa', pending: 5, since: '2026-12-28T00:00:00Z' }),
+    ).toMatchObject({
+      title: 'Repaso de la semana: Casa',
+      detail: '5 preguntas de un toque. Dos minutos.',
+      opens: 'almacen',
+      entry: '#repaso/s1',
+      waiting: true,
+    });
   });
 
   it('explains what was decided and who invites', () => {

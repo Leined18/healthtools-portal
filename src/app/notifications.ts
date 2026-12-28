@@ -14,12 +14,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { catchError, filter, fromEvent, merge, of, skip, switchMap, timer } from 'rxjs';
-import {
-  Notification,
-  NotificationList,
-  NotificationPlace,
-  NotificationsService,
-} from './notifications.service';
+import { Notification, NotificationList, NotificationsService } from './notifications.service';
 
 /** Cada cuánto se mira si hay algo nuevo con la página a la vista. */
 const EVERY_MS = 2 * 60_000;
@@ -62,8 +57,8 @@ const MAX_ANNOUNCEMENT = 300;
         @if (list(); as l) {
           @for (item of l.items; track item.id) {
             <article class="item" [class.new]="item.waiting || item.unread">
-              @if (item.opens; as place) {
-                <button type="button" class="title" (click)="choose(place)">
+              @if (item.opens) {
+                <button type="button" class="title" (click)="choose(item)">
                   {{ item.title }}
                 </button>
               } @else {
@@ -126,7 +121,7 @@ export class Notifications {
   /** Si se está viendo el buzón de ideas: al entrar o salir se vuelve a mirar, porque ahí se deciden. */
   readonly inIdeas = input(false);
   /** Quiere ir a donde se atiende o se ve. */
-  readonly opened = output<NotificationPlace>();
+  readonly opened = output<Pick<Notification, 'opens' | 'entry'>>();
 
   private readonly service = inject(NotificationsService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -165,6 +160,8 @@ export class Notifications {
       timer(0, EVERY_MS),
       toObservable(this.context).pipe(skip(1)),
       fromEvent(document, 'visibilitychange'),
+      // Al salir de un módulo: quizá se atendió ahí algo de la lista.
+      fromEvent(window, 'focus'),
     )
       .pipe(
         filter(() => document.visibilityState === 'visible'),
@@ -190,9 +187,9 @@ export class Notifications {
     }
   }
 
-  protected choose(place: NotificationPlace): void {
+  protected choose({ opens, entry }: Notification): void {
     this.open.set(false);
-    this.opened.emit(place);
+    this.opened.emit({ opens, entry });
   }
 
   /** Abre el mensaje para todos, listo para escribir y con «Enviar» a la vista aunque la lista sea larga. */
