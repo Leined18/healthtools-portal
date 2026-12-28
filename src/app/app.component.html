@@ -60,6 +60,7 @@
           [admin]="isAdmin()"
           [home]="hasHome()"
           [inIdeas]="ideasOpen()"
+          [inAlmacen]="selectedModule()?.id === 'almacen'"
           (opened)="openNotification($event)"
         />
       }
