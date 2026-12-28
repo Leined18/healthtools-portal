@@ -59,7 +59,8 @@
     font-weight: var(--ht-weight-semibold);
   }
 
-  input {
+  input,
+  select {
     margin-bottom: var(--ht-space-2);
   }
 }
@@ -73,7 +74,6 @@
 
 .hint,
 .sent,
-.text,
 .problem,
 .empty {
   margin: 0;
@@ -154,8 +154,164 @@ textarea {
 }
 
 .text {
+  display: grid;
+  gap: var(--ht-space-1);
   overflow-wrap: anywhere;
-  white-space: pre-line;
+
+  h3 {
+    margin: 0;
+    font-size: 1.05rem;
+    letter-spacing: -0.01em;
+  }
+
+  p {
+    margin: 0;
+    white-space: pre-line;
+  }
+
+  h3 + p {
+    color: var(--ht-color-text-muted);
+  }
+}
+
+.group {
+  display: grid;
+  gap: var(--ht-space-3);
+  margin-top: var(--ht-space-4);
+
+  h2 {
+    margin: 0;
+    font-size: 1.25rem;
+    letter-spacing: -0.02em;
+  }
+}
+
+// En el móvil se deslizan con el dedo en vez de ocupar varias filas.
+.chips {
+  display: flex;
+  gap: var(--ht-space-2);
+  overflow-x: auto;
+  scrollbar-width: none;
+
+  button {
+    flex: none;
+    min-height: var(--ht-target-min);
+    padding: 0 var(--ht-space-4);
+    color: var(--ht-color-text);
+    background: var(--ht-glass-bg);
+    border: 1px solid var(--ht-glass-border);
+    border-radius: var(--ht-radius-full);
+    font: inherit;
+    cursor: pointer;
+
+    &[aria-pressed='true'] {
+      color: var(--ht-color-text-on-accent);
+      background: var(--ht-color-accent);
+      border-color: transparent;
+      font-weight: var(--ht-weight-semibold);
+    }
+
+    &:focus-visible {
+      outline-offset: -3px;
+    }
+  }
+
+  span {
+    margin-left: 0.2em;
+    opacity: 0.75;
+  }
+}
+
+details {
+  summary {
+    min-height: var(--ht-target-min);
+    align-content: center;
+    color: var(--ht-color-text-muted);
+    cursor: pointer;
+  }
+
+  ul {
+    margin-top: var(--ht-space-3);
+  }
+}
+
+.metoo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  min-height: var(--ht-target-min);
+  padding: 0 var(--ht-space-4);
+  color: var(--ht-color-text);
+  background: transparent;
+  border: 1px solid var(--ht-color-border);
+  border-radius: var(--ht-radius-full);
+  font: inherit;
+  font-size: var(--ht-text-sm);
+  font-weight: var(--ht-weight-semibold);
+  white-space: nowrap;
+  cursor: pointer;
+
+  svg {
+    width: 1.2em;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linejoin: round;
+  }
+
+  &:hover {
+    border-color: var(--ht-color-primary);
+  }
+
+  &[aria-pressed='true'] {
+    color: var(--ht-color-primary);
+    border-color: currentColor;
+
+    svg {
+      fill: currentColor;
+    }
+  }
+}
+
+.meta .metoo {
+  margin-left: auto;
+}
+
+.similar {
+  display: grid;
+  gap: var(--ht-space-2);
+  margin-bottom: var(--ht-space-2);
+  padding: var(--ht-space-4);
+  border: 1px solid var(--ht-color-primary);
+  border-radius: var(--ht-radius-md);
+
+  p {
+    margin: 0;
+  }
+
+  ul {
+    display: grid;
+    gap: var(--ht-space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ht-space-3);
+
+    > span {
+      display: -webkit-box;
+      overflow: hidden;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      line-clamp: 2;
+      overflow-wrap: anywhere;
+    }
+  }
 }
 
 .meta,

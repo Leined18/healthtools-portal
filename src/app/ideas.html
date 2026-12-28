@@ -1,11 +1,11 @@
 <section class="ideas" aria-labelledby="ideas-title">
   <div class="heading">
     <h1 id="ideas-title">Buzón de <span class="glow-text">ideas</span></h1>
-    <p>¿Echas algo en falta? Cuéntalo aquí. Las ideas y su estado los ve todo el mundo.</p>
+    <p>¿Echas algo en falta? Cuéntalo aquí, o di «yo también» en la idea de otra persona.</p>
   </div>
 
   <div class="columns">
-    <form class="panel composer" (submit)="propose($event, text, alias)">
+    <form class="panel composer" (submit)="propose($event, text, alias, module)">
       <label for="idea-text">Tu idea o petición</label>
       <textarea
         #text
@@ -14,8 +14,32 @@
         maxlength="1000"
         aria-describedby="idea-hint"
         placeholder="Me gustaría que VitaTools…"
-        (input)="sent.set(null)"
+        (input)="write(text.value)"
       ></textarea>
+      @if (similar().length) {
+        <div class="similar" role="status">
+          <p><strong>¿Es alguna de estas?</strong> Súmate y tendrá más fuerza.</p>
+          <ul>
+            @for (idea of similar(); track idea.id) {
+              @let words = readable(idea.text);
+              <li>
+                <span>{{ words.title || words.body }}</span>
+                <ng-container
+                  [ngTemplateOutlet]="metoo"
+                  [ngTemplateOutletContext]="{ $implicit: idea }"
+                />
+              </li>
+            }
+          </ul>
+        </div>
+      }
+      <label for="idea-module">De qué va</label>
+      <select #module id="idea-module">
+        <option value="">{{ general }}</option>
+        @for (option of modules(); track option.id) {
+          <option [value]="option.id">{{ option.name }}</option>
+        }
+      </select>
       <label for="idea-alias">Cómo firmas <span class="optional">(opcional)</span></label>
       <input #alias id="idea-alias" type="text" maxlength="30" autocomplete="nickname" />
       <p id="idea-hint" class="hint">
@@ -45,108 +69,52 @@
       @if (problem()) {
         <p class="problem" role="alert">{{ problem() }}</p>
       }
-      @if (ideas().length) {
-        <ul>
-          @for (idea of ideas(); track idea.id) {
-            <li class="panel idea">
-              @if (editing() === idea.id) {
-                <form class="composer" (submit)="edit($event, idea, newText, newAlias)">
-                  <label [attr.for]="'edit-text-' + idea.id">Cambia tu idea</label>
-                  <textarea
-                    #newText
-                    [id]="'edit-text-' + idea.id"
-                    rows="4"
-                    maxlength="1000"
-                    [value]="idea.text"
-                  ></textarea>
-                  <label [attr.for]="'edit-alias-' + idea.id"
-                    >Cómo firmas <span class="optional">(opcional)</span></label
-                  >
-                  <input
-                    #newAlias
-                    [id]="'edit-alias-' + idea.id"
-                    type="text"
-                    maxlength="30"
-                    autocomplete="nickname"
-                    [value]="idea.alias ?? ''"
-                  />
-                  @if (losesDecision(idea)) {
-                    <p class="hint">
-                      Si cambias el texto, volverá a «Nueva» para que la revisemos otra vez.
-                    </p>
-                  }
-                  <div class="tools">
-                    <button class="send" type="submit" [disabled]="busy()">Guardar</button>
-                    <button type="button" (click)="editing.set(null)">Cancelar</button>
-                  </div>
-                </form>
-              } @else {
-                <p class="text">{{ idea.text }}</p>
-              }
-              <div class="meta">
-                <span class="status" [attr.data-status]="idea.status">{{
-                  statusNames[idea.status]
-                }}</span>
-                <span>{{ idea.alias ?? 'Sin firma' }}</span>
-                @if (idea.staff) {
-                  <span>Administración</span>
-                }
-                @if (idea.guest) {
-                  <span>Sin cuenta</span>
-                }
-                <time [attr.datetime]="idea.createdAt">{{
-                  idea.createdAt | date: 'dd/MM/yyyy'
-                }}</time>
-                @if (idea.editedAt) {
-                  <span>Editada</span>
-                }
-              </div>
-              @if ((admin() || idea.mine) && editing() !== idea.id) {
-                <div class="tools">
-                  @if (admin()) {
-                    <select
-                      #status
-                      [attr.aria-label]="'Estado de la idea: ' + idea.text"
-                      [value]="idea.status"
-                      [disabled]="busy()"
-                      (change)="changeStatus(idea, status)"
-                    >
-                      @for (option of statuses; track option) {
-                        <option [value]="option" [selected]="option === idea.status">
-                          {{ statusNames[option] }}
-                        </option>
-                      }
-                    </select>
-                  }
-                  @if (deleting() === idea.id) {
-                    <span role="alert">¿Borrar esta idea?</span>
-                    <button type="button" [disabled]="busy()" (click)="remove(idea)">
-                      Sí, borrar
-                    </button>
-                    <button type="button" (click)="deleting.set(null)">No</button>
-                  } @else {
-                    @if (idea.mine) {
-                      <button
-                        type="button"
-                        [attr.aria-label]="'Editar la idea: ' + idea.text"
-                        (click)="startEdit(idea)"
-                      >
-                        Editar
-                      </button>
-                    }
-                    <button
-                      type="button"
-                      [attr.aria-label]="'Borrar la idea: ' + idea.text"
-                      (click)="deleting.set(idea.id)"
-                    >
-                      Borrar
-                    </button>
-                  }
-                </div>
-              }
-            </li>
+      @if (groups().length > 1) {
+        <div class="chips" role="group" aria-label="Ver las ideas de un módulo">
+          <button type="button" [attr.aria-pressed]="only() === null" (click)="choose(null)">
+            Todas
+          </button>
+          @for (group of groups(); track group.id) {
+            <button
+              type="button"
+              [attr.aria-pressed]="only() === group.id"
+              (click)="choose(group.id)"
+            >
+              {{ group.name }} <span>{{ group.open.length + group.closed.length }}</span>
+            </button>
           }
-        </ul>
+        </div>
+      }
+      @for (group of shown(); track group.id) {
+        <section class="group" [attr.aria-label]="'Ideas de ' + group.name">
+          <h2>{{ group.name }}</h2>
+          @if (group.open.length) {
+            <ul>
+              @for (idea of group.open; track idea.id) {
+                <ng-container
+                  [ngTemplateOutlet]="card"
+                  [ngTemplateOutletContext]="{ $implicit: idea }"
+                />
+              }
+            </ul>
+          }
+          @if (group.closed.length) {
+            <details>
+              <summary>
+                Hechas y descartadas <span>{{ group.closed.length }}</span>
+              </summary>
+              <p class="hint">Se retiran solas al mes de cerrarse.</p>
+              <ul>
+                @for (idea of group.closed; track idea.id) {
+                  <ng-container
+                    [ngTemplateOutlet]="card"
+                    [ngTemplateOutletContext]="{ $implicit: idea }"
+                  />
+                }
+              </ul>
+            </details>
+          }
+        </section>
       }
       @if (loadProblem()) {
         <p class="empty" role="alert">
@@ -163,3 +131,146 @@
     </div>
   </div>
 </section>
+
+<ng-template #metoo let-idea>
+  <button
+    type="button"
+    class="metoo"
+    [attr.aria-pressed]="idea.supported"
+    [disabled]="busy()"
+    (click)="support(idea)"
+  >
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        d="M12 20s-7.5-4.6-7.5-10.2A4.2 4.2 0 0 1 12 7.3a4.2 4.2 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20Z"
+      />
+    </svg>
+    Yo también
+    @if (idea.supports) {
+      <span>{{ idea.supports }}</span>
+    }
+  </button>
+</ng-template>
+
+<ng-template #card let-idea>
+  <li class="panel idea">
+    @if (editing() === idea.id) {
+      <form class="composer" (submit)="edit($event, idea, newText, newAlias)">
+        <label [attr.for]="'edit-text-' + idea.id">Cambia tu idea</label>
+        <textarea
+          #newText
+          [id]="'edit-text-' + idea.id"
+          rows="4"
+          maxlength="1000"
+          [value]="idea.text"
+        ></textarea>
+        <label [attr.for]="'edit-alias-' + idea.id"
+          >Cómo firmas <span class="optional">(opcional)</span></label
+        >
+        <input
+          #newAlias
+          [id]="'edit-alias-' + idea.id"
+          type="text"
+          maxlength="30"
+          autocomplete="nickname"
+          [value]="idea.alias ?? ''"
+        />
+        @if (losesDecision(idea)) {
+          <p class="hint">Si cambias el texto, volverá a «Nueva» para que la revisemos otra vez.</p>
+        }
+        <div class="tools">
+          <button class="send" type="submit" [disabled]="busy()">Guardar</button>
+          <button type="button" (click)="editing.set(null)">Cancelar</button>
+        </div>
+      </form>
+    } @else {
+      @let words = readable(idea.text);
+      <div class="text">
+        @if (words.title) {
+          <h3>{{ words.title }}</h3>
+        }
+        <p>{{ words.body }}</p>
+      </div>
+    }
+    <div class="meta">
+      <span class="status" [attr.data-status]="idea.status">{{ statusOf(idea) }}</span>
+      <span>{{ idea.alias ?? 'Sin firma' }}</span>
+      @if (idea.staff) {
+        <span>Administración</span>
+      }
+      @if (idea.guest) {
+        <span>Sin cuenta</span>
+      }
+      <time [attr.datetime]="idea.createdAt">{{ idea.createdAt | date: 'dd/MM/yyyy' }}</time>
+      @if (idea.editedAt) {
+        <span>Editada</span>
+      }
+      @if (idea.leavesAt; as leaves) {
+        <span>Se retira el {{ leaves | date: 'dd/MM' }}</span>
+      }
+      @if (isOpen(idea) && !idea.mine) {
+        <ng-container [ngTemplateOutlet]="metoo" [ngTemplateOutletContext]="{ $implicit: idea }" />
+      } @else if (idea.supports) {
+        <span class="wanted">{{
+          idea.supports === 1
+            ? '1 persona más la quiere'
+            : idea.supports + ' personas más la quieren'
+        }}</span>
+      }
+    </div>
+    @if ((admin() || idea.mine) && editing() !== idea.id) {
+      <div class="tools">
+        @if (admin()) {
+          <select
+            #status
+            [attr.aria-label]="'Estado de la idea: ' + idea.text"
+            [value]="idea.status"
+            [disabled]="busy()"
+            (change)="changeStatus(idea, status)"
+          >
+            @for (option of statuses; track option) {
+              <option [value]="option" [selected]="option === idea.status">
+                {{ statusNames[option] }}
+              </option>
+            }
+          </select>
+          <select
+            #module
+            [attr.aria-label]="'Módulo de la idea: ' + idea.text"
+            [disabled]="busy()"
+            (change)="changeModule(idea, module)"
+          >
+            <option value="" [selected]="!idea.module">{{ general }}</option>
+            @for (option of modules(); track option.id) {
+              <option [value]="option.id" [selected]="option.id === idea.module">
+                {{ option.name }}
+              </option>
+            }
+          </select>
+        }
+        @if (deleting() === idea.id) {
+          <span role="alert">¿Borrar esta idea?</span>
+          <button type="button" [disabled]="busy()" (click)="remove(idea)">Sí, borrar</button>
+          <button type="button" (click)="deleting.set(null)">No</button>
+        } @else {
+          @if (idea.mine) {
+            <button
+              type="button"
+              [attr.aria-label]="'Editar la idea: ' + idea.text"
+              (click)="startEdit(idea)"
+            >
+              Editar
+            </button>
+          }
+          <button
+            type="button"
+            [attr.aria-label]="'Borrar la idea: ' + idea.text"
+            (click)="deleting.set(idea.id)"
+          >
+            Borrar
+          </button>
+        }
+      </div>
+    }
+  </li>
+</ng-template>
