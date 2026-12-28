@@ -184,7 +184,7 @@ describe('App', () => {
     fixture.detectChanges();
     expect(bell()).not.toBeNull();
 
-    app['openNotification']('users');
+    app['openNotification']({ opens: 'users' });
     fixture.detectChanges();
     expect(app['selectedModule']()?.id).toBe('admin');
     expect(app['selectedEntry']()).toBe('#usuarios');
@@ -195,7 +195,7 @@ describe('App', () => {
     fixture.detectChanges();
     expect(bell()).not.toBeNull();
 
-    app['openNotification']('ideas');
+    app['openNotification']({ opens: 'ideas' });
     fixture.detectChanges();
     expect(location.hash).toBe('#ideas');
   });

@@ -108,7 +108,7 @@
       @if (!online()) {
         <div class="notice notice-warning" role="status">
           <strong>Sin conexión a internet.</strong>
-          Los datos no se guardan en este dispositivo: vuelve a intentarlo cuando tengas conexión.
+          Puede que algo no cargue o no se guarde hasta que vuelva.
         </div>
       } @else if (authError()) {
         <div class="notice notice-warning" role="alert">{{ authError() }}</div>

@@ -28,7 +28,7 @@ import { LaunchCard, LaunchCards } from './launch-cards';
 import { FamilyScene } from './family-scene';
 import { Ideas } from './ideas';
 import { Notifications } from './notifications';
-import { NotificationPlace } from './notifications.service';
+import { Notification } from './notifications.service';
 import { groupByFamily, platformModules, searchModules } from './module-families';
 import { moduleCard } from './module-icons';
 import { hashOf, isSafeLink, placeFromHash, returnPlace } from './place';
@@ -438,16 +438,16 @@ export class App implements OnInit {
     }
   }
 
-  protected openModuleById(id: string): void {
+  protected openModuleById(id: string, entry?: string): void {
     const module = this.modules().find((m) => m.id === id);
     if (module) {
-      this.openModule(module);
+      this.openModule(module, entry);
     }
   }
 
   /** Lleva a donde se atiende o se ve aquello de lo que trata la notificación. */
-  protected openNotification(place: NotificationPlace): void {
-    switch (place) {
+  protected openNotification({ opens, entry }: Pick<Notification, 'opens' | 'entry'>): void {
+    switch (opens) {
       case 'ideas':
         this.openIdeas();
         break;
@@ -455,7 +455,7 @@ export class App implements OnInit {
         this.openFamily('hometools');
         break;
       case 'almacen':
-        this.openModuleById('almacen');
+        this.openModuleById('almacen', entry);
         break;
       case 'users': {
         const admin = this.accountModules().find((module) => module.id === 'admin');
