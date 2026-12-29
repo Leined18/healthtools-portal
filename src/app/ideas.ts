@@ -1,5 +1,4 @@
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
-import { HttpErrorResponse } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -15,9 +14,11 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Observable, Subscription } from 'rxjs';
 import { GENERAL, groupIdeas, readable } from './idea-board';
-import { Idea, IdeasService, IdeaStatus } from './ideas.service';
+import { IdeaForm } from './idea-form';
+import { explain, Idea, IdeasService, IdeaStatus } from './ideas.service';
+import { MeToo } from './me-too';
 import { ModuleCatalogItem } from './module-catalog.service';
-import { isOpen, similarIdeas } from './similar-ideas';
+import { isOpen } from './similar-ideas';
 
 const STATUS_NAMES: Record<IdeaStatus, string> = {
   PENDING: 'Por revisar',
@@ -30,10 +31,10 @@ const STATUS_NAMES: Record<IdeaStatus, string> = {
 /** Páginas que se leen de una vez, para agrupar por módulos. El resto, con «Ver más ideas». */
 const PAGES_AT_ONCE = 4;
 
-/** Buzón de ideas, en su propia página: cualquiera lee y escribe, y decide la administración. */
+/** Feedback, en su propia página: cualquiera lee y escribe, y decide la administración. */
 @Component({
   selector: 'app-ideas',
-  imports: [DatePipe, NgTemplateOutlet],
+  imports: [DatePipe, IdeaForm, MeToo, NgTemplateOutlet],
   templateUrl: './ideas.html',
   styleUrl: './ideas.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -42,6 +43,8 @@ export class Ideas {
   readonly authenticated = input(false);
   readonly admin = input(false);
   readonly modules = input<readonly ModuleCatalogItem[]>([]);
+  /** Módulo del que se venía: sale elegido al escribir. */
+  readonly about = input<string | null>(null);
   readonly login = output<void>();
 
   protected readonly general = GENERAL;
@@ -62,14 +65,9 @@ export class Ideas {
     const only = this.only();
     return this.groups().filter((group) => only === null || group.id === only);
   });
-  /** Lo que se está escribiendo, para enseñar las ideas que se le parecen. */
-  protected readonly draft = signal('');
-  protected readonly similar = computed(() => similarIdeas(this.draft(), this.ideas()));
   protected readonly more = signal(false);
   protected readonly loading = signal(true);
   protected readonly busy = signal(false);
-  /** Qué fue de la última idea enviada: publicada o a la espera de revisión. */
-  protected readonly sent = signal<'published' | 'pending' | null>(null);
   /** Fallo al leer el buzón y fallo al hacer algo en él: cada uno se ve en su sitio. */
   protected readonly loadProblem = signal('');
   protected readonly problem = signal('');
@@ -133,36 +131,8 @@ export class Ideas {
     this.chosen.set(id);
   }
 
-  protected write(text: string): void {
-    this.sent.set(null);
-    this.draft.set(text);
-  }
-
-  protected propose(
-    event: Event,
-    text: HTMLTextAreaElement,
-    alias: HTMLInputElement,
-    module: HTMLSelectElement,
-  ): void {
-    event.preventDefault();
-    if (!text.value.trim()) {
-      text.focus();
-      return;
-    }
-    this.sent.set(null);
-    this.run(
-      this.api.propose(text.value, alias.value, module.value || null, this.authenticated()),
-      (idea) => {
-        text.value = '';
-        this.draft.set('');
-        if (idea.status === 'PENDING') {
-          this.sent.set('pending');
-          return;
-        }
-        this.sent.set('published');
-        this.ideas.update((list) => [idea, ...list]);
-      },
-    );
+  protected add(idea: Idea): void {
+    this.ideas.update((list) => [idea, ...list]);
   }
 
   protected changeStatus(idea: Idea, select: HTMLSelectElement): void {
@@ -245,19 +215,4 @@ export class Ideas {
       },
     });
   }
-}
-
-/** Los errores del servidor vienen en español (Problem Details); el resto, con un mensaje general. */
-export function explain(error: unknown): string {
-  if (error instanceof HttpErrorResponse) {
-    if (error.status === 401) {
-      return 'Tu sesión ha caducado. Vuelve a iniciar sesión.';
-    }
-    const body = error.error as { detail?: string; errors?: Record<string, string> } | null;
-    const message = Object.values(body?.errors ?? {})[0] ?? body?.detail;
-    if (error.status >= 400 && error.status < 500 && message) {
-      return message;
-    }
-  }
-  return 'No se pudo completar. Inténtalo de nuevo.';
 }

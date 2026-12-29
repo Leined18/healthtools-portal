@@ -26,7 +26,7 @@ describe('AccountMenu', () => {
     trigger.click();
     await fixture.whenStable();
     expect(trigger.getAttribute('aria-expanded')).toBe('true');
-    expect(items()).toEqual(['Administración', 'Buzón de ideas', 'Cerrar sesión']);
+    expect(items()).toEqual(['Administración', 'Feedback', 'Cerrar sesión']);
 
     root.querySelector<HTMLButtonElement>('.menu button')!.click();
     await fixture.whenStable();
@@ -34,7 +34,7 @@ describe('AccountMenu', () => {
     expect(items()).toEqual([]);
   });
 
-  it('lleva al buzón de ideas', async () => {
+  it('lleva a Feedback', async () => {
     const { fixture, root, trigger, items } = await render();
     const ideas = vi.fn();
     fixture.componentInstance.ideas.subscribe(ideas);

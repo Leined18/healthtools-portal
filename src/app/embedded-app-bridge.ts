@@ -8,10 +8,13 @@ import { serverOrigin } from './shell/shell';
  *
  * La app pide { type: 'healthtools:token-request' } y el portal contesta
  * { type: 'healthtools:token', accessToken, name } solo a sus propios iframes y solo a orígenes de confianza.
- * Con { type: 'healthtools:login-request' } la app pide que el portal inicie sesión.
+ * Con { type: 'healthtools:login-request' } la app pide que el portal inicie sesión, y con
+ * { type: 'healthtools:place', entry: '#ficha/1' } le cuenta por dónde va, para volver ahí al recargar o al compartir la
+ * dirección. Va por mensaje porque en las apps instaladas el módulo es de otro origen y no se puede mirar.
  */
 export const TOKEN_REQUEST = 'healthtools:token-request';
 export const LOGIN_REQUEST = 'healthtools:login-request';
+export const PLACE = 'healthtools:place';
 export const TOKEN_RESPONSE = 'healthtools:token';
 
 /** ¿Viene la petición de uno de nuestros iframes y de un origen de confianza? */
@@ -36,14 +39,18 @@ export function messageType(event: MessageEvent): string | null {
 export class EmbeddedAppBridge {
   private readonly auth = inject(AuthService);
 
-  /** Escucha las peticiones de las apps embebidas. `onLogin` se llama si una app pide iniciar sesión. */
-  start(onLogin: () => void, destroyRef = inject(DestroyRef)): void {
-    const listener = (event: MessageEvent) => this.handle(event, onLogin);
+  /** Escucha a las apps embebidas: cuándo piden iniciar sesión y por dónde va la persona dentro de ellas. */
+  start(
+    onLogin: () => void,
+    onPlace: (entry: string) => void,
+    destroyRef = inject(DestroyRef),
+  ): void {
+    const listener = (event: MessageEvent) => this.handle(event, onLogin, onPlace);
     window.addEventListener('message', listener);
     destroyRef.onDestroy(() => window.removeEventListener('message', listener));
   }
 
-  private handle(event: MessageEvent, onLogin: () => void): void {
+  private handle(event: MessageEvent, onLogin: () => void, onPlace: (entry: string) => void): void {
     const frames = Array.from(document.querySelectorAll('iframe'), (f) => f.contentWindow);
     // Las apps viven detrás del gateway: en la web es el mismo origen; en las apps instaladas, el servidor.
     if (!isTrustedAppRequest(event, frames, [serverOrigin()])) {
@@ -52,6 +59,8 @@ export class EmbeddedAppBridge {
     const type = messageType(event);
     if (type === LOGIN_REQUEST) {
       onLogin();
+    } else if (type === PLACE) {
+      onPlace(String((event.data as { entry?: unknown }).entry ?? ''));
     } else if (type === TOKEN_REQUEST) {
       const target = event.source as Window;
       const origin = event.origin;

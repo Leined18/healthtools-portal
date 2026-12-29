@@ -73,14 +73,9 @@
 }
 
 .hint,
-.sent,
 .problem,
 .empty {
   margin: 0;
-}
-
-.sent:empty {
-  display: none;
 }
 
 textarea,
@@ -121,17 +116,6 @@ textarea {
     cursor: progress;
     opacity: 0.6;
   }
-}
-
-.link {
-  padding: 0;
-  color: var(--ht-color-primary);
-  background: none;
-  border: 0;
-  font: inherit;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
 }
 
 .board {
@@ -235,83 +219,8 @@ details {
   }
 }
 
-.metoo {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45em;
-  min-height: var(--ht-target-min);
-  padding: 0 var(--ht-space-4);
-  color: var(--ht-color-text);
-  background: transparent;
-  border: 1px solid var(--ht-color-border);
-  border-radius: var(--ht-radius-full);
-  font: inherit;
-  font-size: var(--ht-text-sm);
-  font-weight: var(--ht-weight-semibold);
-  white-space: nowrap;
-  cursor: pointer;
-
-  svg {
-    width: 1.2em;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 2;
-    stroke-linejoin: round;
-  }
-
-  &:hover {
-    border-color: var(--ht-color-primary);
-  }
-
-  &[aria-pressed='true'] {
-    color: var(--ht-color-primary);
-    border-color: currentColor;
-
-    svg {
-      fill: currentColor;
-    }
-  }
-}
-
-.meta .metoo {
+.meta app-me-too {
   margin-left: auto;
-}
-
-.similar {
-  display: grid;
-  gap: var(--ht-space-2);
-  margin-bottom: var(--ht-space-2);
-  padding: var(--ht-space-4);
-  border: 1px solid var(--ht-color-primary);
-  border-radius: var(--ht-radius-md);
-
-  p {
-    margin: 0;
-  }
-
-  ul {
-    display: grid;
-    gap: var(--ht-space-2);
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  li {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--ht-space-3);
-
-    > span {
-      display: -webkit-box;
-      overflow: hidden;
-      -webkit-box-orient: vertical;
-      -webkit-line-clamp: 2;
-      line-clamp: 2;
-      overflow-wrap: anywhere;
-    }
-  }
 }
 
 .meta,

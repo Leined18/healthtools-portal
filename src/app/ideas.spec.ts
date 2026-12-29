@@ -1,9 +1,9 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
-import { Ideas, explain } from './ideas';
+import { Ideas } from './ideas';
 import { readable } from './idea-board';
-import { Idea, IdeasService } from './ideas.service';
+import { explain, Idea, IdeasService } from './ideas.service';
 import { ModuleCatalogItem } from './module-catalog.service';
 import { similarIdeas } from './similar-ideas';
 
@@ -81,7 +81,7 @@ describe('Ideas', () => {
     fixture.detectChanges();
 
     expect(api.propose).toHaveBeenCalledWith('Recetas', '', null, false);
-    expect(element().querySelector('.sent')!.textContent).toContain('cuando la revisemos');
+    expect(element().querySelector('.sent')!.textContent).toContain('cuando lo revisemos');
     expect(element().querySelectorAll('.idea').length).toBe(1);
   });
 

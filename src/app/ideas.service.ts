@@ -1,4 +1,4 @@
-import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { AuthService } from '@auth0/auth0-angular';
 import { Observable, switchMap } from 'rxjs';
@@ -103,4 +103,19 @@ export class IdeasService {
       .getAccessTokenSilently()
       .pipe(switchMap((token) => request(new HttpHeaders({ Authorization: `Bearer ${token}` }))));
   }
+}
+
+/** Los errores del servidor vienen en español (Problem Details); el resto, con un mensaje general. */
+export function explain(error: unknown): string {
+  if (error instanceof HttpErrorResponse) {
+    if (error.status === 401) {
+      return 'Tu sesión ha caducado. Vuelve a iniciar sesión.';
+    }
+    const body = error.error as { detail?: string; errors?: Record<string, string> } | null;
+    const message = Object.values(body?.errors ?? {})[0] ?? body?.detail;
+    if (error.status >= 400 && error.status < 500 && message) {
+      return message;
+    }
+  }
+  return 'No se pudo completar. Inténtalo de nuevo.';
 }

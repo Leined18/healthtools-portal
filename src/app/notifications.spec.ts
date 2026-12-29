@@ -33,7 +33,7 @@ const HELLO: Notice = {
 
 describe('Notifications', () => {
   const load = vi.fn();
-  const markSeen = vi.fn();
+  const mark = vi.fn();
   const announce = vi.fn();
   const withdraw = vi.fn();
   const almacenChanged = vi.fn();
@@ -41,7 +41,7 @@ describe('Notifications', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     load.mockReset().mockReturnValue(of({ items: [fromRequest(LUIS)], more: 0 }));
-    markSeen.mockReset().mockReturnValue(of(undefined));
+    mark.mockReset().mockReturnValue(of(undefined));
     announce.mockReset();
     almacenChanged.mockReset();
     withdraw.mockReset().mockReturnValue(of(undefined));
@@ -49,7 +49,7 @@ describe('Notifications', () => {
       providers: [
         {
           provide: NotificationsService,
-          useValue: { load, markSeen, announce, withdraw, almacenChanged },
+          useValue: { load, mark, announce, withdraw, almacenChanged },
         },
       ],
     });
@@ -89,9 +89,9 @@ describe('Notifications', () => {
     const item = root.querySelector('.item')!;
     expect(item.textContent).toContain('Luis');
     expect(item.textContent).toContain('Pide acceso a HomeTools');
-    // Verlo no lo resuelve.
-    expect(count()).toBe('1');
-    expect(markSeen).not.toHaveBeenCalled();
+    // Visto: deja de contar, pero sigue en la lista porque espera respuesta.
+    expect(count()).toBeUndefined();
+    expect(mark).toHaveBeenCalledExactlyOnceWith([fromRequest(LUIS).id], false);
 
     press(item.querySelector<HTMLButtonElement>('button.title')!);
     expect(opened).toHaveBeenCalledExactlyOnceWith({ opens: 'users', entry: undefined });
@@ -108,7 +108,45 @@ describe('Notifications', () => {
     expect(count()).toBeUndefined();
     press();
     press();
-    expect(markSeen).toHaveBeenCalledExactlyOnceWith(HELLO.createdAt);
+    expect(mark).toHaveBeenCalledExactlyOnceWith(['n1'], false);
+  });
+
+  it('takes off one or all, and they do not come back', () => {
+    const items = [fromRequest(LUIS), fromNotice(HELLO)];
+    load.mockReturnValue(of({ items, more: 0 }));
+    const { root, press, button } = render();
+    press();
+    const left = () => root.querySelectorAll('.item').length;
+    press(root.querySelector<HTMLButtonElement>('.remove')!);
+    expect(mark).toHaveBeenLastCalledWith([items[0].id], true);
+    // La lectura que sigue aún la trae: ya se quitó.
+    expect(left()).toBe(1);
+    expect(button('Quitar todas')).toBeUndefined();
+
+    mark.mockReturnValueOnce(throwError(() => new Error('boom')));
+    press(root.querySelector<HTMLButtonElement>('.remove')!);
+    expect(left()).toBe(1);
+    expect(root.querySelector('[role=alert]')!.textContent).toContain('No se pudo quitar');
+  });
+
+  it('takes off everything at once', () => {
+    load.mockReturnValue(of({ items: [fromRequest(LUIS), fromNotice(HELLO)], more: 0 }));
+    const { root, press, button } = render();
+    press();
+    press(button('Quitar todas'));
+    expect(mark).toHaveBeenLastCalledWith([fromRequest(LUIS).id, 'n1'], true);
+    expect(root.querySelector('.panel')!.textContent).toContain('No tienes notificaciones.');
+  });
+
+  it('looks again when asked, also in Almacén', () => {
+    const { root, press } = render();
+    press();
+    const before = load.mock.calls.length;
+    load.mockReturnValue(of({ items: [fromNotice(HELLO)], more: 0 }));
+    press(root.querySelector<HTMLButtonElement>('.head .round')!);
+    expect(almacenChanged).toHaveBeenCalledOnce();
+    expect(load).toHaveBeenCalledTimes(before + 1);
+    expect(root.querySelector('.item')!.textContent).toContain('Mañana hay mejoras');
   });
 
   it('lets only the administration write to everyone and take it back', () => {
@@ -138,7 +176,8 @@ describe('Notifications', () => {
 
   it('looks again by itself, and keeps what it knew if that fails', () => {
     const { count, pass } = render();
-    load.mockReturnValue(of({ items: [fromRequest(LUIS)], more: 11 }));
+    const many = Array.from({ length: 10 }, (_, n) => fromNotice({ ...HELLO, id: `${n}` }));
+    load.mockReturnValue(of({ items: many, more: 0 }));
     pass(120_000);
     expect(count()).toBe('9+');
 
@@ -189,6 +228,7 @@ describe('what is loaded', () => {
   const requests: string[] = [];
   const answers: Record<string, unknown> = {
     '/me/notices': [HELLO],
+    '/me/notices/marks': [],
     '/access-requests': { items: [LUIS], totalItems: 1 },
   };
 
@@ -215,12 +255,34 @@ describe('what is loaded', () => {
   it('asks only for what each person can see', async () => {
     const api = service((path) => of(answers[path] ?? []));
     const list = await firstValueFrom(api.load({ admin: false, home: false }));
-    expect(requests).toEqual(['/me/notices']);
+    expect(requests).toEqual(['/me/notices', '/me/notices/marks']);
     expect(list.items.map(({ id }) => id)).toEqual(['n1']);
 
     const all = await lastValueFrom(api.load({ admin: true, home: true }));
     // Lo que espera respuesta va antes, aunque sea más antiguo.
-    expect(all.items.map(({ id }) => id)).toEqual(['auth0|luis/HOGAR', 'n1']);
+    expect(all.items.map(({ id }) => id)).toEqual([fromRequest(LUIS).id, 'n1']);
+  });
+
+  it('leaves out what was taken off, and does not count what was seen', async () => {
+    const other = { ...LUIS, userId: 'auth0|eva' };
+    const api = service((path) =>
+      of(
+        {
+          '/me/notices': [HELLO],
+          '/me/notices/marks': [
+            { item: fromRequest(LUIS).id, removed: true },
+            { item: 'n1', removed: false },
+          ],
+          '/access-requests': { items: [LUIS, other], totalItems: 2 },
+        }[path],
+      ),
+    );
+    const list = await lastValueFrom(api.load({ admin: true, home: false }));
+    expect(list.items.map(({ id, unread }) => [id, unread])).toEqual([
+      [fromRequest(other).id, true],
+      ['n1', false],
+    ]);
+    expect(list.more).toBe(0);
   });
 
   it('shows the rest when Almacén does not answer', async () => {
@@ -234,7 +296,7 @@ describe('what is loaded', () => {
   });
 
   it('shows the rest without waiting for Almacén to start', async () => {
-    const api = service((path) => (path === '/me/notices' ? of(answers[path]) : NEVER));
+    const api = service((path) => (path.startsWith('/me/') ? of(answers[path]) : NEVER));
     const list = await firstValueFrom(api.load({ admin: false, home: true }));
     expect(list.items.map(({ id }) => id)).toEqual(['n1']);
   });
@@ -254,7 +316,7 @@ describe('what is loaded', () => {
       await look();
       vi.advanceTimersByTime(59 * 60_000);
       // No se le pregunta, pero lo que dijo sigue a la vista.
-      expect((await look()).items.map(({ id }) => id)).toEqual(['inv']);
+      expect((await look()).items.map(({ id }) => id)).toEqual(['invitation:inv']);
       expect(asked()).toBe(1);
 
       vi.advanceTimersByTime(60_000);

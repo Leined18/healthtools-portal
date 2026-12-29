@@ -20,7 +20,7 @@
         <span class="current-module">{{ family.name }}</span>
       } @else if (ideasOpen()) {
         <span class="topbar-divider" aria-hidden="true">/</span>
-        <span class="current-module">Buzón de ideas</span>
+        <span class="current-module">Feedback</span>
       }
     </div>
 
@@ -55,6 +55,19 @@
           <path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7" />
         </svg>
       </button>
+      @if (!ideasOpen()) {
+        <button
+          class="icon-button"
+          type="button"
+          title="Feedback: di qué mejorarías"
+          aria-label="Feedback"
+          (click)="writingFeedback.set(true)"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 5h16v11h-8l-4.5 4v-4H4V5ZM8 9h8M8 12.5h5" />
+          </svg>
+        </button>
+      }
       @if (notifiable()) {
         <app-notifications
           [admin]="isAdmin()"
@@ -74,21 +87,6 @@
           (logout)="logout()"
         />
       } @else {
-        @if (!ideasOpen()) {
-          <button
-            class="ghost-button"
-            type="button"
-            aria-label="Buzón de ideas"
-            (click)="openIdeas()"
-          >
-            <svg class="ideas-icon" viewBox="0 0 24 24" aria-hidden="true">
-              <path
-                d="M9 18h6M10 21h4M8.5 14.5a6 6 0 1 1 7 0c-.6.5-1 1.2-1 2h-5c0-.8-.4-1.5-1-2Z"
-              />
-            </svg>
-            <span class="hide-small">Buzón de ideas</span>
-          </button>
-        }
         <button class="accent-button" type="button" (click)="login()">Iniciar sesión</button>
       }
     </div>
@@ -96,6 +94,19 @@
 
   @if (askName()) {
     <app-ask-name (named)="profile.set($event)" (closed)="nameLater.set(true)" />
+  }
+
+  @if (writingFeedback()) {
+    @defer (on immediate) {
+      <app-feedback-dialog
+        [authenticated]="authenticated()"
+        [modules]="modules()"
+        [about]="feedbackAbout()"
+        (login)="login()"
+        (all)="openIdeas()"
+        (closed)="writingFeedback.set(false)"
+      />
+    }
   }
 
   @if (updateReady() || !online() || authError()) {
@@ -128,12 +139,11 @@
         <!-- Un marco nuevo por módulo: así «atrás» cambia a la vez el módulo y la dirección. -->
         @for (url of [moduleUrl]; track url) {
           <iframe
-            #frame
             class="module-frame"
             [class.ready]="moduleReady()"
             [src]="url"
             [title]="'Módulo ' + module.name"
-            (load)="moduleLoaded(frame)"
+            (load)="moduleReady.set(true)"
           ></iframe>
         }
       } @else {
@@ -144,12 +154,15 @@
     </main>
   } @else if (ideasOpen()) {
     <main id="contenido" class="launcher" tabindex="-1">
-      <app-ideas
-        [authenticated]="authenticated()"
-        [admin]="isAdmin()"
-        [modules]="modules()"
-        (login)="login()"
-      />
+      @defer (on immediate) {
+        <app-ideas
+          [authenticated]="authenticated()"
+          [admin]="isAdmin()"
+          [modules]="modules()"
+          [about]="feedbackAbout()"
+          (login)="login()"
+        />
+      }
     </main>
   } @else {
     <main id="contenido" class="launcher" tabindex="-1">

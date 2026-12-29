@@ -26,6 +26,7 @@ import { AccountMenu } from './account-menu';
 import { AskName } from './ask-name';
 import { LaunchCard, LaunchCards } from './launch-cards';
 import { FamilyScene } from './family-scene';
+import { FeedbackDialog } from './feedback-dialog';
 import { Ideas } from './ideas';
 import { Notifications } from './notifications';
 import { Notification } from './notifications.service';
@@ -50,6 +51,7 @@ import { isNativeShell, isReloadShortcut, serverOrigin } from './shell/shell';
     LaunchCards,
     AccountMenu,
     AskName,
+    FeedbackDialog,
     Ideas,
     Notifications,
   ],
@@ -74,8 +76,6 @@ export class App implements OnInit {
   private readonly selectedEntry = signal('');
   /** Por dónde va la persona dentro del módulo: lo cambia ella, y aquí solo se anota. */
   private entry = '';
-  /** La ventana del módulo abierto, para preguntarle su dirección al iniciar sesión. */
-  private inside: Window | null = null;
   /** El módulo abierto ya se ve; hasta entonces, un aviso en vez de un hueco en blanco. */
   protected readonly moduleReady = linkedSignal({
     source: () => this.selectedModule()?.id,
@@ -124,7 +124,12 @@ export class App implements OnInit {
     () => this.contentSearch() && this.search().kind !== 'idle',
   );
   protected readonly filtering = computed(() => !!this.query().trim() && !this.showResults());
-  /** El buzón de ideas, en `#ideas`: se abre desde el menú de la cuenta o, sin sesión, desde la barra. */
+  /** El cuadro para escribir sin salir de donde se está. */
+  protected readonly writingFeedback = signal(false);
+  /** Módulo sobre el que se escribe: el abierto o, en su página, el que dice la dirección (`#ideas/almacen`). */
+  protected readonly feedbackAbout = computed(() => this.selectedModule()?.id ?? this.ideasAbout());
+  private readonly ideasAbout = signal<string | null>(null);
+  /** Feedback, en `#ideas`: todo lo que se ha pedido. */
   protected readonly ideasOpen = computed(
     () => !this.selectedModule() && this.familySlug() === IDEAS_PLACE,
   );
@@ -209,7 +214,7 @@ export class App implements OnInit {
       const place =
         this.selectedModule()?.name ??
         this.family()?.name ??
-        (this.ideasOpen() ? 'Buzón de ideas' : null);
+        (this.ideasOpen() ? 'Feedback' : null);
       document.title = place ? `${place} | VitaTools` : 'VitaTools';
     });
 
@@ -225,7 +230,10 @@ export class App implements OnInit {
     });
 
     // Las apps abiertas en el iframe usan la sesión del portal: sin login propio ni ventanas emergentes.
-    inject(EmbeddedAppBridge).start(() => this.login());
+    inject(EmbeddedAppBridge).start(
+      () => this.login(),
+      (entry) => this.noteEntry(entry),
+    );
     this.nativeAuth.start(() =>
       this.authError.set('No se pudo completar el inicio de sesión. Inténtalo de nuevo.'),
     );
@@ -331,33 +339,10 @@ export class App implements OnInit {
   }
 
   private whereToReturn(): string {
-    const module = this.selectedModule();
-    let entry = this.entry;
-    try {
-      // Hay módulos que cambian su dirección sin avisar.
-      entry = this.inside?.location.hash || entry;
-    } catch {
-      // Otro origen, en las apps instaladas: vale lo anotado.
-    }
-    const hash = module ? hashOf(module.id, entry) : location.hash;
-    return returnPlace(`/${hash}`) ?? '/';
+    return returnPlace(`/${location.hash}`) ?? '/';
   }
 
-  /**
-   * El módulo ya se ve. Desde ahora la dirección del portal dice también por qué ficha va, para poder compartirla o
-   * volver a ella. En las apps instaladas el módulo es de otro origen y el navegador no deja mirar.
-   */
-  protected moduleLoaded(frame: HTMLIFrameElement): void {
-    this.moduleReady.set(true);
-    const inside = frame.contentWindow;
-    this.inside = inside;
-    try {
-      inside?.addEventListener('hashchange', () => this.noteEntry(inside.location.hash));
-    } catch {
-      // Otro origen: se queda la dirección con la que se abrió.
-    }
-  }
-
+  /** La dirección dice también por dónde va dentro del módulo: vale para recargar, compartirla o volver. */
   private noteEntry(entry: string): void {
     const module = this.selectedModule();
     if (module && (!entry || isSafeLink(entry))) {
@@ -475,7 +460,9 @@ export class App implements OnInit {
   }
 
   protected openIdeas(): void {
+    const about = this.selectedModule()?.id ?? null;
     this.openFamily(IDEAS_PLACE);
+    this.ideasAbout.set(about);
   }
 
   /** Vuelve de un módulo a la página de su familia (o a la portada) sin perder la búsqueda. */
@@ -564,10 +551,11 @@ export class App implements OnInit {
     }
     this.entry = place.entry;
     this.familySlug.set(place.id);
+    this.ideasAbout.set(place.id === IDEAS_PLACE && place.entry ? place.entry.slice(1) : null);
   }
 }
 
-/** Sitio del buzón de ideas en la dirección. */
+/** Sitio de Feedback en la dirección. Se llamaba «Buzón de ideas»: los enlaces de entonces siguen valiendo. */
 const IDEAS_PLACE = 'ideas';
 
 function moduleCount(count: number): string {

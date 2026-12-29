@@ -42,7 +42,7 @@ import { ModuleCatalogItem } from './module-catalog.service';
         @for (module of modules(); track module.id) {
           <button type="button" (click)="choose(module)">{{ module.name }}</button>
         }
-        <button type="button" (click)="open.set(false); ideas.emit()">Buzón de ideas</button>
+        <button type="button" (click)="open.set(false); ideas.emit()">Feedback</button>
         <button class="logout" type="button" (click)="open.set(false); logout.emit()">
           Cerrar sesión
         </button>
