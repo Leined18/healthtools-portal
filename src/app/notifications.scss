@@ -68,6 +68,57 @@ button {
   box-shadow: var(--ht-shadow-lg);
 }
 
+.panel:focus {
+  outline: none; // recibe el foco al quitar algo, pero no es un control
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.round {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  color: var(--ht-color-text-muted);
+  border-radius: 50%;
+
+  &:hover {
+    color: var(--ht-color-text);
+    background: var(--ht-color-surface-muted);
+  }
+
+  svg {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 2;
+  }
+}
+
+.turning svg {
+  animation: turn 900ms linear infinite;
+}
+
+@keyframes turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .turning svg {
+    animation: none;
+    opacity: 0.4;
+  }
+}
+
 h2,
 p {
   margin: 0;
@@ -83,7 +134,7 @@ p {
   position: relative;
   display: grid;
   gap: 2px;
-  padding: var(--ht-space-2) var(--ht-space-3) var(--ht-space-2) var(--ht-space-5);
+  padding: var(--ht-space-2) 44px var(--ht-space-2) var(--ht-space-5);
   border-radius: var(--ht-radius-sm);
   overflow-wrap: anywhere;
 
@@ -102,6 +153,14 @@ p {
     border-radius: 50%;
     content: '';
   }
+}
+
+// Encima de la tarjeta, que se pulsa entera.
+.remove {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  right: 0;
 }
 
 .title {
@@ -151,6 +210,10 @@ button.title::after {
   &:hover {
     color: var(--ht-color-text);
   }
+}
+
+.clear {
+  min-height: var(--ht-target-min);
 }
 
 .write {

@@ -1,69 +1,22 @@
 <section class="ideas" aria-labelledby="ideas-title">
   <div class="heading">
-    <h1 id="ideas-title">Buzón de <span class="glow-text">ideas</span></h1>
-    <p>¿Echas algo en falta? Cuéntalo aquí, o di «yo también» en la idea de otra persona.</p>
+    <h1 id="ideas-title"><span class="glow-text">Feedback</span></h1>
+    <p>
+      ¿Algo que mejorar o que eches en falta? Cuéntalo, o di «yo también» en lo de otra persona.
+    </p>
   </div>
 
   <div class="columns">
-    <form class="panel composer" (submit)="propose($event, text, alias, module)">
-      <label for="idea-text">Tu idea o petición</label>
-      <textarea
-        #text
-        id="idea-text"
-        rows="3"
-        maxlength="1000"
-        aria-describedby="idea-hint"
-        placeholder="Me gustaría que VitaTools…"
-        (input)="write(text.value)"
-      ></textarea>
-      @if (similar().length) {
-        <div class="similar" role="status">
-          <p><strong>¿Es alguna de estas?</strong> Súmate y tendrá más fuerza.</p>
-          <ul>
-            @for (idea of similar(); track idea.id) {
-              @let words = readable(idea.text);
-              <li>
-                <span>{{ words.title || words.body }}</span>
-                <ng-container
-                  [ngTemplateOutlet]="metoo"
-                  [ngTemplateOutletContext]="{ $implicit: idea }"
-                />
-              </li>
-            }
-          </ul>
-        </div>
-      }
-      <label for="idea-module">De qué va</label>
-      <select #module id="idea-module">
-        <option value="">{{ general }}</option>
-        @for (option of modules(); track option.id) {
-          <option [value]="option.id">{{ option.name }}</option>
-        }
-      </select>
-      <label for="idea-alias">Cómo firmas <span class="optional">(opcional)</span></label>
-      <input #alias id="idea-alias" type="text" maxlength="30" autocomplete="nickname" />
-      <p id="idea-hint" class="hint">
-        Es público, también para quien no tiene cuenta: no escribas datos personales ni de salud.
-      </p>
-      @if (!authenticated()) {
-        <p class="hint">
-          Sin cuenta, tu idea se publica cuando la revisamos.
-          <button class="link" type="button" (click)="login.emit()">Inicia sesión</button> para
-          verla al momento.
-        </p>
-      }
-      <button class="send" type="submit" [disabled]="busy()">Enviar idea</button>
-      <p class="sent" role="status">
-        @switch (sent()) {
-          @case ('published') {
-            ¡Gracias! Tu idea ya está en el buzón.
-          }
-          @case ('pending') {
-            ¡Gracias! Tu idea ha llegado. Se verá aquí cuando la revisemos.
-          }
-        }
-      </p>
-    </form>
+    <app-idea-form
+      class="panel"
+      [authenticated]="authenticated()"
+      [modules]="modules()"
+      [about]="about()"
+      [known]="ideas()"
+      (login)="login.emit()"
+      (supported)="support($event)"
+      (published)="add($event)"
+    />
 
     <div class="board">
       @if (problem()) {
@@ -132,26 +85,6 @@
   </div>
 </section>
 
-<ng-template #metoo let-idea>
-  <button
-    type="button"
-    class="metoo"
-    [attr.aria-pressed]="idea.supported"
-    [disabled]="busy()"
-    (click)="support(idea)"
-  >
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path
-        d="M12 20s-7.5-4.6-7.5-10.2A4.2 4.2 0 0 1 12 7.3a4.2 4.2 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20Z"
-      />
-    </svg>
-    Yo también
-    @if (idea.supports) {
-      <span>{{ idea.supports }}</span>
-    }
-  </button>
-</ng-template>
-
 <ng-template #card let-idea>
   <li class="panel idea">
     @if (editing() === idea.id) {
@@ -209,7 +142,7 @@
         <span>Se retira el {{ leaves | date: 'dd/MM' }}</span>
       }
       @if (isOpen(idea) && !idea.mine) {
-        <ng-container [ngTemplateOutlet]="metoo" [ngTemplateOutletContext]="{ $implicit: idea }" />
+        <app-me-too [idea]="idea" [disabled]="busy()" (pressed)="support(idea)" />
       } @else if (idea.supports) {
         <span class="wanted">{{
           idea.supports === 1

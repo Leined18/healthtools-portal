@@ -13,7 +13,18 @@ import {
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
-import { catchError, filter, fromEvent, merge, of, skip, switchMap, tap, timer } from 'rxjs';
+import {
+  catchError,
+  filter,
+  fromEvent,
+  merge,
+  of,
+  skip,
+  Subject,
+  switchMap,
+  tap,
+  timer,
+} from 'rxjs';
 import { Notification, NotificationList, NotificationsService } from './notifications.service';
 
 /** Cada cuánto se mira si hay algo nuevo con la página a la vista. */
@@ -52,11 +63,32 @@ const MAX_ANNOUNCEMENT = 300;
       }
     </button>
     @if (open()) {
-      <section id="notifications" class="panel" aria-labelledby="notifications-title">
-        <h2 id="notifications-title">Notificaciones</h2>
+      <section
+        #panel
+        tabindex="-1"
+        id="notifications"
+        class="panel"
+        aria-labelledby="notifications-title"
+      >
+        <header class="head">
+          <h2 id="notifications-title">Notificaciones</h2>
+          <button
+            type="button"
+            class="round"
+            title="Actualizar"
+            aria-label="Actualizar las notificaciones"
+            [class.turning]="loading()"
+            [disabled]="loading()"
+            (click)="refresh()"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7" />
+            </svg>
+          </button>
+        </header>
         @if (list(); as l) {
           @for (item of l.items; track item.id) {
-            <article class="item" [class.new]="item.waiting || item.unread">
+            <article class="item" [class.new]="fresh().has(item.id)">
               @if (item.opens) {
                 <button type="button" class="title" (click)="choose(item)">
                   {{ item.title }}
@@ -73,12 +105,24 @@ const MAX_ANNOUNCEMENT = 300;
                   </button>
                 }
               </span>
+              <button
+                type="button"
+                class="round remove"
+                title="Quitar"
+                [attr.aria-label]="'Quitar la notificación: ' + item.title"
+                (click)="remove([item])"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17" /></svg>
+              </button>
             </article>
           } @empty {
             <p>No tienes notificaciones.</p>
           }
           @if (l.more > 0) {
             <p>Y {{ l.more }} más por atender.</p>
+          }
+          @if (l.items.length > 1) {
+            <button type="button" class="link clear" (click)="remove(l.items)">Quitar todas</button>
           }
         } @else {
           <p>{{ failed() ? 'No se pudieron cargar. Se volverá a intentar.' : 'Cargando…' }}</p>
@@ -104,9 +148,9 @@ const MAX_ANNOUNCEMENT = 300;
           } @else {
             <button type="button" class="link write" (click)="write()">Avisar a todos</button>
           }
-          @if (problem(); as message) {
-            <p role="alert">{{ message }}</p>
-          }
+        }
+        @if (problem(); as message) {
+          <p role="alert">{{ message }}</p>
         }
       </section>
     }
@@ -129,6 +173,7 @@ export class Notifications {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
   private readonly form = viewChild<ElementRef<HTMLFormElement>>('form');
+  private readonly panel = viewChild<ElementRef<HTMLElement>>('panel');
   private readonly trigger = viewChild.required<ElementRef<HTMLButtonElement>>('trigger');
 
   protected readonly max = MAX_ANNOUNCEMENT;
@@ -139,14 +184,16 @@ export class Notifications {
   protected readonly draft = signal('');
   protected readonly busy = signal(false);
   protected readonly problem = signal<string | null>(null);
-  /** Hasta qué fecha ha visto los avisos en esta visita: en la lista siguen marcados como nuevos, pero ya no cuentan. */
-  private readonly seenUntil = signal('');
+  protected readonly loading = signal(false);
+  /** Lo que era nuevo al abrir la campana: se señala hasta cerrarla, aunque ya no cuente. */
+  protected readonly fresh = signal<ReadonlySet<string>>(new Set());
+  /** Lo visto y lo quitado en esta visita: una lectura que ya iba de camino no lo devuelve. */
+  private readonly seen = new Set<string>();
+  private readonly removed = new Set<string>();
+  private readonly asked = new Subject<void>();
 
   protected readonly total = computed(() => {
-    const list = this.list();
-    return list
-      ? list.more + list.items.filter((item) => item.waiting || this.isUnseen(item)).length
-      : 0;
+    return this.list()?.items.filter(({ unread }) => unread).length ?? 0;
   });
   protected readonly label = computed(() => {
     const total = this.total();
@@ -160,6 +207,7 @@ export class Notifications {
     // Al abrir la página, al volver a ella y cada poco mientras se ve. Si falla, se queda lo último que se supo.
     merge(
       timer(0, EVERY_MS),
+      this.asked,
       toObservable(this.context).pipe(skip(1)),
       fromEvent(document, 'visibilitychange'),
       // Al salir de un módulo: quizá se atendió ahí algo de la lista.
@@ -177,6 +225,7 @@ export class Notifications {
     )
       .pipe(
         filter(() => document.visibilityState === 'visible'),
+        tap(() => this.loading.set(true)),
         switchMap(() =>
           this.service
             .load({ admin: this.admin(), home: this.home() })
@@ -187,16 +236,45 @@ export class Notifications {
       .subscribe((list) => {
         this.failed.set(list === null);
         if (list) {
-          this.list.set(list);
+          this.show(list);
         }
+        this.loading.set(false);
       });
   }
 
   protected toggle(): void {
     this.open.update((open) => !open);
     if (this.open()) {
+      this.fresh.set(new Set());
+      this.problem.set(null);
       this.markSeen();
+      this.asked.next();
     }
+  }
+
+  /** A petición de la persona se pregunta a todos, también a Almacén. */
+  protected refresh(): void {
+    this.service.almacenChanged();
+    this.asked.next();
+  }
+
+  /** Las quita de la campana. Lo que espera respuesta sigue esperándola en su sitio. */
+  protected remove(items: readonly Notification[]): void {
+    const ids = items.map(({ id }) => id);
+    ids.forEach((id) => this.removed.add(id));
+    this.problem.set(null);
+    this.list.update((list) => list && this.without(list));
+    // El botón pulsado desaparece con lo quitado: quien usa teclado sigue dentro de la lista.
+    this.panel()?.nativeElement.focus({ preventScroll: true });
+    this.service.mark(ids, true).subscribe({
+      // Puede que ahora quepan otras que no cabían.
+      next: () => this.asked.next(),
+      error: () => {
+        ids.forEach((id) => this.removed.delete(id));
+        this.fail('No se pudo quitar. Inténtalo de nuevo.');
+        this.asked.next();
+      },
+    });
   }
 
   protected choose({ opens, entry }: Notification): void {
@@ -270,21 +348,32 @@ export class Notifications {
     }
   }
 
-  private markSeen(): void {
-    const newest = this.list()
-      ?.items.filter((item) => this.isUnseen(item))
-      .map(({ at }) => at)
-      .sort()
-      .at(-1);
-    if (newest) {
-      this.seenUntil.set(newest);
-      // Si falla, la próxima visita los vuelve a contar.
-      this.service.markSeen(newest).subscribe({ error: () => undefined });
+  private show(list: NotificationList): void {
+    this.list.set(this.without(list));
+    if (this.open()) {
+      this.markSeen();
     }
   }
 
-  private isUnseen(item: Notification): boolean {
-    return item.unread && item.at > this.seenUntil();
+  private without({ items, more }: NotificationList): NotificationList {
+    return {
+      items: items
+        .filter(({ id }) => !this.removed.has(id))
+        .map((item) => (this.seen.has(item.id) ? { ...item, unread: false } : item)),
+      more,
+    };
+  }
+
+  /** Lo que se está viendo deja de contar. */
+  private markSeen(): void {
+    const ids = (this.list()?.items ?? []).filter(({ unread }) => unread).map(({ id }) => id);
+    if (ids.length) {
+      ids.forEach((id) => this.seen.add(id));
+      this.fresh.update((fresh) => new Set([...fresh, ...ids]));
+      this.list.update((list) => list && this.without(list));
+      // Si falla, la próxima visita los vuelve a contar.
+      this.service.mark(ids, false).subscribe({ error: () => undefined });
+    }
   }
 
   private fail(message: string): void {

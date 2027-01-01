@@ -14,7 +14,7 @@ import {
   AuthenticatedProfileService,
   AuthenticatedUserProfile,
 } from './authenticated-profile.service';
-import { explain } from './ideas';
+import { explain } from './ideas.service';
 
 /** Pide el nombre a quien entra solo con su correo: sin él, los demás no saben quién es. */
 @Component({

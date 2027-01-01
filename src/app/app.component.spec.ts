@@ -21,10 +21,19 @@ describe('App', () => {
   const search = vi.fn();
   const getCurrentProfile = vi.fn();
   const login = vi.fn();
+  const openInBrowser = vi.fn();
   const appState$ = new Subject<{ target?: string }>();
   let fixture: ComponentFixture<App>;
   let app: App;
+  let place: (entry: string) => void;
   const element = () => fixture.nativeElement as HTMLElement;
+
+  /** Se descargan aparte, al abrirlos. */
+  const loaded = async (tag: string) => {
+    fixture.detectChanges();
+    await vi.waitFor(() => expect(element().querySelector(tag)).not.toBeNull());
+    fixture.detectChanges();
+  };
 
   beforeEach(() => {
     history.replaceState(null, '', '/');
@@ -33,8 +42,11 @@ describe('App', () => {
     TestBed.configureTestingModule({
       providers: [
         { provide: AuthService, useValue: { isAuthenticated$: of(true), appState$ } },
-        { provide: NativeAuth, useValue: { start: () => undefined, login } },
-        { provide: EmbeddedAppBridge, useValue: { start: () => undefined } },
+        { provide: NativeAuth, useValue: { start: () => undefined, login, openInBrowser } },
+        {
+          provide: EmbeddedAppBridge,
+          useValue: { start: (_: unknown, onPlace: typeof place) => (place = onPlace) },
+        },
         { provide: SwUpdate, useValue: { isEnabled: false } },
         // Una lista nueva en cada lectura, como la de verdad.
         {
@@ -103,9 +115,11 @@ describe('App', () => {
 
   it('writes in the address where the person is inside the module', () => {
     app['openModuleById']('notas');
-    app['noteEntry']('#ficha/b-2');
+    place('#ficha/b-2');
     expect(location.hash).toBe('#notas/ficha/b-2');
-    app['noteEntry']('');
+    place('https://otro.sitio');
+    expect(location.hash).toBe('#notas/ficha/b-2');
+    place('');
     expect(location.hash).toBe('#notas');
   });
 
@@ -140,16 +154,42 @@ describe('App', () => {
     expect(question()).toBeNull();
   });
 
-  it('opens the ideas box from the menu, on its own page, and goes back home', () => {
+  it('offers to install the open module, from its own page', () => {
+    app['openModuleById']('admin');
+    expect(app['installable']()).toBeNull();
+    app['openModuleById']('notas');
+    expect(app['installable']()).toBe('Notas');
+    app['installModule']();
+    expect(openInBrowser).toHaveBeenCalledExactlyOnceWith('/apps/notas/');
+  });
+
+  it('takes feedback without leaving the module, and about it', async () => {
+    HTMLDialogElement.prototype.showModal ??= () => undefined;
+    HTMLDialogElement.prototype.close ??= () => undefined;
+    app['openModuleById']('notas');
+    fixture.detectChanges();
+    element().querySelector<HTMLButtonElement>('[aria-label=Feedback]')!.click();
+    await loaded('app-feedback-dialog');
+    const dialog = element().querySelector('app-feedback-dialog')!;
+    expect(dialog.querySelector('select')!.value).toBe('notas');
+    expect(element().querySelector('iframe')).not.toBeNull();
+
+    dialog.querySelector<HTMLButtonElement>('.all')!.click();
+    await loaded('app-ideas');
+    expect(location.hash).toBe('#ideas');
+    expect(element().querySelector<HTMLSelectElement>('app-ideas select')!.value).toBe('notas');
+  });
+
+  it('opens the ideas box from the menu, on its own page, and goes back home', async () => {
     const ideas = () => fixture.nativeElement.querySelector('app-ideas');
     expect(ideas()).toBeNull();
 
     app['openIdeas']();
-    fixture.detectChanges();
+    await loaded('app-ideas');
     expect(ideas()).not.toBeNull();
     expect(fixture.nativeElement.querySelector('.hero')).toBeNull();
     expect(location.hash).toBe('#ideas');
-    expect(document.title).toBe('Buzón de ideas | VitaTools');
+    expect(document.title).toBe('Feedback | VitaTools');
 
     app['goHome']();
     fixture.detectChanges();

@@ -15,12 +15,17 @@ del usuario a `/apps/admin/api/v1/me` (app de Administración). Todo va por ruta
 |---|---|
 | `/api/modules` | catálogo, armado por el gateway con el `/manifest` de cada app |
 | `/api/search?q=` | buscador universal (ADR-006): Enter en la portada, con sesión, busca dentro de los módulos de salud |
-| `/apps/admin/api/v1/ideas` | buzón de ideas (`#ideas`, en el menú de la cuenta y, sin sesión, en la barra): leer y escribir es público; decidir, `ADMIN` |
+| `/apps/admin/api/v1/ideas` | Feedback (`#ideas`, y el botón de la barra desde cualquier módulo, que ya lo trae elegido): leer y escribir es público; decidir, `ADMIN` |
 | `/apps/admin/api/v1/me/notices` y `/notices` | la campana de notificaciones de la barra, para quien ha entrado: lo decidido sobre su acceso o sus ideas y los avisos para todos, que escribe `ADMIN` desde la propia campana. Se mira al abrir, al volver a la página y cada 2 minutos |
+| `/apps/admin/api/v1/me/notices/marks` | la misma campana: qué ha visto y qué ha quitado cada persona, igual en todos sus dispositivos. El número cuenta solo lo que falta por ver |
 | `/apps/admin/api/v1/access-requests` | la misma campana, solo `ADMIN`: quién espera acceso y, con `/ideas`, qué ideas están sin decidir |
 | `/apps/almacen/api/v1/invitations` y `/checks` | la misma campana, solo `HOGAR`: invitaciones a un espacio de Almacén y el repaso de la semana. Se pregunta al abrir y al salir de Almacén y, si no, una vez por hora, para dejar que se apague. No retrasa lo demás ni lo oculta si falla |
 | `/apps/<app>/**` | cada app (biomagnetismo, admin...) |
 | resto | este portal |
+
+Cada módulo le cuenta por dónde va la persona (`healthtools:place`): el portal lo guarda en su dirección
+(`#almacen/listas`), así que recargar deja a cada uno donde estaba. El módulo abierto se puede instalar como app propia
+desde el menú de la cuenta, que abre su página en el navegador: solo desde ella se puede instalar.
 
 ## Desarrollo
 

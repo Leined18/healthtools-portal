@@ -30,9 +30,9 @@ export interface Notification {
   opens: NotificationPlace | null;
   /** En qué parte de ese sitio, como un enlace interno del módulo. */
   entry?: string;
-  /** Espera una respuesta: cuenta hasta que se atiende, no solo hasta que se ve. */
+  /** Espera una respuesta: va antes que los avisos. */
   waiting: boolean;
-  /** Llegó después de la última vez que se miró la campana. */
+  /** Aún no se ha visto en la campana. */
   unread: boolean;
   /** Es un mensaje de la administración para todas las personas. */
   announcement: boolean;
@@ -94,6 +94,12 @@ export interface WeeklyCheck {
   since: string;
 }
 
+/** Lo que esta persona ya ha visto en la campana o ha quitado de ella, tal como lo guarda Administración. */
+interface Mark {
+  item: string;
+  removed: boolean;
+}
+
 /** Las notificaciones de una procedencia y cuántas hay en total, aunque no vengan todas. */
 interface Group {
   items: Notification[];
@@ -117,7 +123,7 @@ const ACCESS_GRANTED: Record<string, string> = {
 
 export function fromRequest(request: AccessRequest): Notification {
   return {
-    ...waiting(`${request.userId}/${request.role}`, request.at, 'users'),
+    ...waiting(`access:${request.userId}/${request.role}/${request.at}`, request.at, 'users'),
     title: request.displayName || request.name || request.email || 'Alguien',
     detail: request.role === 'HOGAR' ? 'Pide acceso a HomeTools' : 'Pide acceso',
   };
@@ -125,7 +131,7 @@ export function fromRequest(request: AccessRequest): Notification {
 
 export function fromIdea(idea: Idea): Notification {
   return {
-    ...waiting(idea.id, idea.editedAt ?? idea.createdAt, 'ideas'),
+    ...waiting(`idea:${idea.id}`, idea.editedAt ?? idea.createdAt, 'ideas'),
     title: idea.alias ? `Idea nueva de ${idea.alias}` : 'Idea nueva',
     detail: idea.text,
   };
@@ -134,7 +140,7 @@ export function fromIdea(idea: Idea): Notification {
 export function fromInvitation(invitation: Invitation): Notification {
   const sent = new Date(Date.parse(invitation.expiresAt) - INVITATION_MS).toISOString();
   return {
-    ...waiting(invitation.id, sent, 'almacen'),
+    ...waiting(`invitation:${invitation.id}`, sent, 'almacen'),
     title: `${invitation.invitedBy} te invita a ${invitation.space}`,
     detail: 'Entra en Almacén para aceptar o rechazar.',
   };
@@ -142,7 +148,7 @@ export function fromInvitation(invitation: Invitation): Notification {
 
 export function fromWeeklyCheck({ spaceId, space, pending, since }: WeeklyCheck): Notification {
   return {
-    ...waiting(spaceId, since, 'almacen'),
+    ...waiting(`check:${spaceId}/${since}`, since, 'almacen'),
     entry: `#repaso/${spaceId}`,
     title: `Repaso de la semana: ${space}`,
     detail: `${pending} ${pending === 1 ? 'pregunta' : 'preguntas'} de un toque. Dos minutos.`,
@@ -190,7 +196,17 @@ function waiting(
   at: string,
   opens: NotificationPlace,
 ): Omit<Notification, 'title' | 'detail'> {
-  return { id, at, opens, waiting: true, unread: false, announcement: false };
+  return { id, at, opens, waiting: true, unread: true, announcement: false };
+}
+
+/** Sin lo que la persona quitó, y con lo que ya vio como visto. */
+function withMarks({ items, total }: Group, marks: readonly Mark[]): Group {
+  const removed = new Set(marks.filter((mark) => mark.removed).map(({ item }) => item));
+  const seen = new Set(marks.map(({ item }) => item));
+  const left = items
+    .filter(({ id }) => !removed.has(id))
+    .map((item) => (seen.has(item.id) ? { ...item, unread: false } : item));
+  return { items: left, total: total - (items.length - left.length) };
 }
 
 /** Las que aún no se han aceptado ni descartado. Las que escribe la propia administración no avisan. */
@@ -216,17 +232,19 @@ export class NotificationsService {
     return combineLatest([
       forkJoin([
         this.notices(),
+        this.marks(),
         admin ? this.requests() : none,
         admin ? this.undecidedIdeas() : none,
       ]),
       home ? this.fromAlmacen() : of([]),
     ]).pipe(
-      map(([[notices, ...platform], almacen]) => {
-        const groups = [...platform, ...almacen];
+      map(([[notices, marks, ...platform], almacen]) => {
+        const groups = [...platform, ...almacen].map((group) => withMarks(group, marks));
         const all = groups.flatMap(({ items }) => items).sort((a, b) => b.at.localeCompare(a.at));
         const shown = all.slice(0, SHOWN);
         const total = groups.reduce((sum, group) => sum + group.total, 0);
-        return { items: [...shown, ...notices], more: total - shown.length };
+        const rest = withMarks({ items: notices, total: notices.length }, marks).items;
+        return { items: [...shown, ...rest], more: total - shown.length };
       }),
     );
   }
@@ -236,10 +254,10 @@ export class NotificationsService {
     this.almacenAskedAt = -Infinity;
   }
 
-  /** @param until fecha del aviso más reciente que se ha enseñado */
-  markSeen(until: string): Observable<void> {
+  /** Dar por visto o quitar de la lista. Quitarlo de aquí no lo resuelve: sigue en su sitio. */
+  mark(items: string[], removed: boolean): Observable<void> {
     return this.withSession((headers) =>
-      this.http.put<void>(`${this.api}/me/notices/seen`, { until }, { headers }),
+      this.http.put<void>(`${this.api}/me/notices/marks`, { items, removed }, { headers }),
     );
   }
 
@@ -261,6 +279,13 @@ export class NotificationsService {
     return this.withSession((headers) =>
       this.http.get<Notice[]>(`${this.api}/me/notices`, { headers }),
     ).pipe(map((notices) => notices.map(fromNotice)));
+  }
+
+  /** Si Administración aún no sabe de marcas, la campana sigue sirviendo. */
+  private marks(): Observable<Mark[]> {
+    return this.withSession((headers) =>
+      this.http.get<Mark[]>(`${this.api}/me/notices/marks`, { headers }),
+    ).pipe(catchError(() => of([])));
   }
 
   private requests(): Observable<Group> {
