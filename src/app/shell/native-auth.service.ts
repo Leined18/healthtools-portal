@@ -59,6 +59,15 @@ export class NativeAuth {
     );
   }
 
+  /** Abre una página del servidor en el navegador: el del sistema, desde las apps instaladas. */
+  openInBrowser(url: string): void {
+    if (this.link) {
+      void this.link.then((l) => l.openExternal(url));
+    } else {
+      window.open(url, '_blank', 'noopener');
+    }
+  }
+
   logout(): Observable<void> {
     if (!this.link) {
       return this.auth.logout({ logoutParams: { returnTo: `${window.location.origin}/` } });

@@ -42,6 +42,11 @@ import { ModuleCatalogItem } from './module-catalog.service';
         @for (module of modules(); track module.id) {
           <button type="button" (click)="choose(module)">{{ module.name }}</button>
         }
+        @if (inModule(); as name) {
+          <button type="button" (click)="open.set(false); install.emit()">
+            Instalar {{ name }} como app
+          </button>
+        }
         <button type="button" (click)="open.set(false); ideas.emit()">Feedback</button>
         <button class="logout" type="button" (click)="open.set(false); logout.emit()">
           Cerrar sesión
@@ -54,6 +59,9 @@ export class AccountMenu {
   readonly name = input<string | null>(null);
   readonly initials = input('');
   readonly modules = input<readonly ModuleCatalogItem[]>([]);
+  /** Nombre del módulo abierto, que se puede instalar como app propia; null fuera de uno. */
+  readonly inModule = input<string | null>(null);
+  readonly install = output<void>();
   readonly opened = output<ModuleCatalogItem>();
   readonly ideas = output<void>();
   readonly logout = output<void>();

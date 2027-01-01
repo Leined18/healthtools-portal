@@ -82,6 +82,8 @@
           [name]="profile()?.name || profile()?.email || null"
           [initials]="profileLoading() ? '' : initials()"
           [modules]="accountModules()"
+          [inModule]="installable()"
+          (install)="installModule()"
           (opened)="openModule($event)"
           (ideas)="openIdeas()"
           (logout)="logout()"

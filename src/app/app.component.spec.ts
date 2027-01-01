@@ -21,6 +21,7 @@ describe('App', () => {
   const search = vi.fn();
   const getCurrentProfile = vi.fn();
   const login = vi.fn();
+  const openInBrowser = vi.fn();
   const appState$ = new Subject<{ target?: string }>();
   let fixture: ComponentFixture<App>;
   let app: App;
@@ -41,7 +42,7 @@ describe('App', () => {
     TestBed.configureTestingModule({
       providers: [
         { provide: AuthService, useValue: { isAuthenticated$: of(true), appState$ } },
-        { provide: NativeAuth, useValue: { start: () => undefined, login } },
+        { provide: NativeAuth, useValue: { start: () => undefined, login, openInBrowser } },
         {
           provide: EmbeddedAppBridge,
           useValue: { start: (_: unknown, onPlace: typeof place) => (place = onPlace) },
@@ -151,6 +152,15 @@ describe('App', () => {
     question().querySelector('dialog').dispatchEvent(new Event('close'));
     fixture.detectChanges();
     expect(question()).toBeNull();
+  });
+
+  it('offers to install the open module, from its own page', () => {
+    app['openModuleById']('admin');
+    expect(app['installable']()).toBeNull();
+    app['openModuleById']('notas');
+    expect(app['installable']()).toBe('Notas');
+    app['installModule']();
+    expect(openInBrowser).toHaveBeenCalledExactlyOnceWith('/apps/notas/');
   });
 
   it('takes feedback without leaving the module, and about it', async () => {

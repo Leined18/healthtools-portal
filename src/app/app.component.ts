@@ -41,7 +41,7 @@ import {
 } from './universal-search.service';
 import { SkyScene } from './sky-scene';
 import { NativeAuth } from './shell/native-auth.service';
-import { isNativeShell, isReloadShortcut, serverOrigin } from './shell/shell';
+import { isNativeShell, isReloadShortcut, serverOrigin, serverUrl } from './shell/shell';
 
 @Component({
   imports: [
@@ -139,6 +139,10 @@ export class App implements OnInit {
   /** Solo decide qué botones se ven: los permisos los comprueba el servidor. */
   protected readonly isAdmin = computed(() => !!this.profile()?.roles.includes('ADMIN'));
   protected readonly hasHome = computed(() => !!this.profile()?.roles.includes('HOGAR'));
+  /** Administración no se instala aparte: es de toda la plataforma. */
+  protected readonly installable = computed(() =>
+    this.moduleFamily() ? (this.selectedModule()?.name ?? null) : null,
+  );
   /** La campana, para quien ha entrado. Dentro de Administración sobra; al salir, se vuelve a leer. */
   protected readonly notifiable = computed(
     () =>
@@ -413,6 +417,14 @@ export class App implements OnInit {
     this.entry = entry;
     this.selectedEntry.set(entry);
     this.selectedModule.set(module);
+  }
+
+  /** Solo se puede instalar desde su propia página, y siempre desde el navegador. */
+  protected installModule(): void {
+    const path = this.selectedModule()?.uiPath;
+    if (path) {
+      this.nativeAuth.openInBrowser(serverUrl(path));
+    }
   }
 
   /** Abre la ficha de un resultado dentro de su módulo. */
